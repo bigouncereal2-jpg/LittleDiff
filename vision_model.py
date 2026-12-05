@@ -208,6 +208,9 @@ class LittleVisionNet(nn.Module):
         self.style_head = nn.Linear(d, 2)
 
         self.tok_emb = nn.Embedding(config.vocab_size, d, padding_idx=0)
+        nn.init.normal_(self.tok_emb.weight, mean=0.0, std=0.02)
+        with torch.no_grad():
+            self.tok_emb.weight[0].zero_()
         self.txt_pos = nn.Parameter(torch.randn(1, config.max_seq_len, d) * 0.02)
         self.dec_blocks = nn.ModuleList(
             [CaptionDecoderBlock(d, config.num_heads, config.dropout) for _ in range(config.dec_layers)]
