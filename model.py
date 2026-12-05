@@ -610,7 +610,8 @@ class RectifiedFlow:
                 x = mask * x + (1.0 - mask) * ref
 
             if (i + 1) in frame_indices:
-                frames.append((t_nxt, x.detach().clamp(-1.0, 1.0).cpu()))
+                frame_vis = x1_pred if (live_preview_mode == "x1" and i < steps - 1) else x
+                frames.append((t_nxt, frame_vis.detach().clamp(-1.0, 1.0).cpu()))
 
             if step_callback is not None:
                 if live_preview_mode == "x1" and i < steps - 1:

@@ -2132,12 +2132,49 @@ async function streamGenerateRequest(payload, galleryId, barPrefix, onDone) {
   const barT = document.getElementById(barPrefix + "LiveT");
   const barFill = document.getElementById(barPrefix + "LiveFill");
 
+  const initCount = Math.max(1, Number(payload.count || 4));
+  const isDream = payload.live_mode === "x1";
+  const paceMs = Math.max(0, Number(payload.live_delay_ms || 0));
+
   bar.classList.add("active");
   barFill.style.width = "0%";
-  barText.textContent = "STARTING FROM NOISE...";
+  barText.textContent = isDream ? "CLEARING & STARTING DREAM PREVIEW..." : "STARTING FROM NOISE...";
   barT.textContent = "t = 0.00";
 
+  if (galleryId === "gallery") {
+    const fw = document.getElementById("filmstripWrap");
+    if (fw) fw.style.display = "none";
+  }
+
   let liveImgs = [];
+  function buildLiveSlots(count, labels, fallbackLabel) {
+    gallery.className = "gallery" + (count === 1 ? " single" : "");
+    gallery.innerHTML = "";
+    liveImgs = [];
+    for (let idx = 0; idx < count; idx++) {
+      const card = document.createElement("div");
+      card.className = "frame-card live-active";
+      const lbl = (labels && labels[idx]) ? labels[idx] : (fallbackLabel || (isDream ? "Dreaming..." : "Denoising..."));
+      card.innerHTML = `
+        <div class="frame-img-wrap" style="aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; min-height:140px;">
+          <img alt="Live step" style="width:100%; height:100%; object-fit:contain; opacity:0;" />
+        </div>
+        <div class="frame-foot mono">
+          <span>#${idx + 1} ${lbl}</span>
+          <span class="live-step-tag">t=0.00</span>
+        </div>
+      `;
+      gallery.appendChild(card);
+      liveImgs.push({
+        img: card.querySelector("img"),
+        tag: card.querySelector(".live-step-tag"),
+      });
+    }
+  }
+
+  buildLiveSlots(initCount, null, payload.prompt || payload.class_name || "");
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
   let finalData = null;
 
   try {
@@ -2169,34 +2206,20 @@ async function streamGenerateRequest(payload, galleryId, barPrefix, onDone) {
         if (ev.type === "error") {
           throw new Error(ev.error || "Generation failed.");
         } else if (ev.type === "start") {
-          gallery.className = "gallery" + (ev.count === 1 ? " single" : "");
-          gallery.innerHTML = "";
-          liveImgs = [];
-          for (let idx = 0; idx < ev.count; idx++) {
-            const card = document.createElement("div");
-            card.className = "frame-card live-active";
-            const lbl = (ev.labels && ev.labels[idx]) ? ev.labels[idx] : (ev.resolved_label || "");
-            card.innerHTML = `
-              <div class="frame-img-wrap"><img alt="Live step" /></div>
-              <div class="frame-foot mono">
-                <span>#${idx + 1} ${lbl}</span>
-                <span class="live-step-tag">t=0.00</span>
-              </div>
-            `;
-            gallery.appendChild(card);
-            liveImgs.push({
-              img: card.querySelector("img"),
-              tag: card.querySelector(".live-step-tag"),
-            });
-          }
+          buildLiveSlots(ev.count, ev.labels, ev.resolved_label);
+          await new Promise(r => requestAnimationFrame(r));
         } else if (ev.type === "step") {
+          if (isDream && ev.step === 0) {
+            continue;
+          }
           const pct = Math.round((ev.step / Math.max(1, ev.steps)) * 100);
           barFill.style.width = pct + "%";
-          barText.textContent = `DENOISING STEP ${ev.step} / ${ev.steps}`;
+          barText.textContent = (isDream ? "DREAM PREVIEW STEP " : "DENOISING STEP ") + `${ev.step} / ${ev.steps}`;
           barT.textContent = `t = ${Number(ev.t).toFixed(2)}`;
           if (ev.images) {
             ev.images.forEach((src, idx) => {
               if (liveImgs[idx]) {
+                liveImgs[idx].img.style.opacity = "1";
                 liveImgs[idx].img.src = src;
                 liveImgs[idx].tag.textContent = `t=${Number(ev.t).toFixed(2)}`;
               }
@@ -2204,6 +2227,10 @@ async function streamGenerateRequest(payload, galleryId, barPrefix, onDone) {
           }
           if (ev.step >= ev.steps) {
             barText.textContent = "UPSCALING...";
+          }
+          await new Promise(r => requestAnimationFrame(r));
+          if (lines.length > 3 && paceMs === 0) {
+            await new Promise(r => setTimeout(r, 18));
           }
         } else if (ev.type === "done") {
           finalData = ev;
