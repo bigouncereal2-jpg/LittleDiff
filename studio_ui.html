@@ -1,0 +1,2566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LittleDiff Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background-color: #0A0C10;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: #F3F5F8;
+    font-family: "Plus Jakarta Sans", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono {
+    font-family: "JetBrains Mono", "Cascadia Mono", "Consolas", monospace;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #0E1016; }
+  ::-webkit-scrollbar-thumb { background: #2B3140; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3D4559; }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: #10131A;
+    border-bottom: 1px solid #232834;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: #F05423;
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: -0.04em;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #F8FAFC;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #171B24;
+    border: 1px solid #272D3B;
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 11px;
+    color: #D5DCE8;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #64748B;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot.ready { background: #22C55E; }
+  .dot.busy { background: #F59E0B; }
+
+  .hdr-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .meta-tag {
+    font-size: 11px;
+    color: #9BA4B5;
+    background: #151922;
+    border: 1px solid #232834;
+    border-radius: 6px;
+    padding: 5px 9px;
+  }
+  .hdr-select {
+    background: #171B24;
+    color: #F3F5F8;
+    border: 1px solid #2F3646;
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-family: inherit;
+    max-width: 285px;
+    cursor: pointer;
+  }
+  .hdr-select:focus {
+    outline: none;
+    border-color: #F05423;
+  }
+
+  nav.tabs {
+    background: #0D1016;
+    border-bottom: 1px solid #202530;
+    padding: 0 24px;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    appearance: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: #8E98AB;
+    padding: 12px 16px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab-btn:hover {
+    color: #E5E9F0;
+    background: #141821;
+  }
+  .tab-btn.active {
+    color: #FFFFFF;
+    border-bottom-color: #F05423;
+  }
+
+  main {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .banner {
+    background: #231814;
+    border: 1px solid #5E3222;
+    color: #FBD3C5;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    display: none;
+  }
+  .banner.show { display: block; }
+
+  .prompt-hero {
+    background: #12151C;
+    border: 1px solid #242A36;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .prompt-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+  @media (max-width: 720px) {
+    .prompt-row { flex-direction: column; }
+  }
+  .prompt-input-wrap {
+    flex: 1;
+    position: relative;
+  }
+  .prompt-hero input[type="text"] {
+    width: 100%;
+    height: 46px;
+    padding: 10px 14px;
+    background: #191D26;
+    border: 1px solid #2F3647;
+    border-radius: 10px;
+    color: #F8FAFC;
+    font-size: 15px;
+    font-family: inherit;
+  }
+  .prompt-hero input[type="text"]::placeholder {
+    color: #6B758A;
+  }
+  .prompt-hero input[type="text"]:focus {
+    outline: none;
+    border-color: #F05423;
+    background: #1C212C;
+  }
+  .hero-subrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 11px;
+    flex-wrap: wrap;
+  }
+  .idea-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .idea-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #7D879B;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-right: 4px;
+  }
+  .idea-chip {
+    appearance: none;
+    border: 1px solid #282E3C;
+    background: #171B24;
+    color: #CBD3E1;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .idea-chip:hover {
+    background: #232938;
+    border-color: #465068;
+    color: #FFFFFF;
+  }
+  .prompt-mode-hint {
+    font-size: 11px;
+    color: #848EA3;
+  }
+
+  .studio-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .studio-grid > *, .train-layout > *, .row-2 > * {
+    min-width: 0;
+  }
+  @media (max-width: 980px) {
+    .studio-grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: #12151C;
+    border: 1px solid #242A36;
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .panel-title {
+    margin: 0 0 14px 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #202531;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #B4BDCE;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .field {
+    margin-bottom: 14px;
+  }
+  .field:last-child {
+    margin-bottom: 0;
+  }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #B9C1D1;
+    margin-bottom: 6px;
+  }
+  .field-val {
+    color: #F3F5F8;
+    font-size: 11px;
+  }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 9px 11px;
+    background: #191D26;
+    border: 1px solid #2D3444;
+    border-radius: 8px;
+    color: #F3F5F8;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, select:focus {
+    outline: none;
+    border-color: #F05423;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #F05423;
+    cursor: pointer;
+  }
+
+  .seg-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    background: #0D1016;
+    border: 1px solid #222734;
+    border-radius: 9px;
+    padding: 4px;
+  }
+  .seg-group.cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .seg-group.cols-5 {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #9BA4B5;
+    padding: 7px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .seg-btn:hover {
+    background: #1A1F2B;
+    color: #F3F5F8;
+  }
+  .seg-btn.active {
+    background: #F05423;
+    color: #FFFFFF;
+  }
+
+  .class-search {
+    margin-bottom: 8px;
+  }
+  .class-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    max-height: 210px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .chip {
+    appearance: none;
+    border: 1px solid #293040;
+    background: #171B24;
+    color: #CFD6E3;
+    padding: 6px 8px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: capitalize;
+    cursor: pointer;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chip:hover {
+    background: #222836;
+    border-color: #465068;
+    color: #FFFFFF;
+  }
+  .chip.selected {
+    background: #F05423;
+    color: #FFFFFF;
+    border-color: #F05423;
+  }
+
+  details.adv-box {
+    margin-top: 14px;
+    background: #0E1118;
+    border: 1px solid #222734;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  details.adv-box summary {
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    color: #AEB7C9;
+    letter-spacing: 0.04em;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.adv-box summary::-webkit-details-marker { display: none; }
+  details.adv-box summary::after {
+    content: "+";
+    font-family: monospace;
+    font-size: 15px;
+    color: #818BA1;
+  }
+  details.adv-box[open] summary::after {
+    content: "x";
+    font-size: 12px;
+  }
+  .adv-body {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #1E232E;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .dur-box {
+    background: #151922;
+    border: 1px solid #272E3D;
+    border-radius: 9px;
+    padding: 9px 10px;
+  }
+  .dur-box.active-mode {
+    border-color: #F05423;
+    background: #191E29;
+  }
+  .dur-box.inactive-mode {
+    opacity: 0.48;
+  }
+  .dur-box label {
+    margin-bottom: 5px;
+    font-size: 11px;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #C7CFDD;
+    cursor: pointer;
+  }
+  .check-row input {
+    accent-color: #F05423;
+    width: 15px;
+    height: 15px;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid #2F3646;
+    background: #1A1F2B;
+    color: #EAEFF7;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:hover {
+    background: #252C3D;
+    border-color: #465068;
+    color: #FFFFFF;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn-primary {
+    background: #F05423;
+    border-color: #F05423;
+    color: #FFFFFF;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .btn-primary:hover {
+    background: #D94618;
+    border-color: #D94618;
+    color: #FFFFFF;
+  }
+  .btn-danger {
+    background: #29181A;
+    border-color: #5C282E;
+    color: #FCA5A5;
+  }
+  .btn-danger:hover {
+    background: #3F1F23;
+    border-color: #84363F;
+    color: #FFFFFF;
+  }
+  .btn:disabled, .btn-primary:disabled {
+    background: #1C202A;
+    border-color: #252A36;
+    color: #5C6578;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-sm {
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .btn-block {
+    width: 100%;
+  }
+
+  .lightbox {
+    background: #12151C;
+    border: 1px solid #242A36;
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .lightbox-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #202531;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .lightbox-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #F3F5F8;
+  }
+  .lightbox-meta {
+    font-size: 12px;
+    color: #8E98AB;
+    margin-top: 2px;
+  }
+  .lightbox-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dark-select {
+    width: auto !important;
+    padding: 6px 10px !important;
+    background: #181C25 !important;
+    color: #E2E7F0 !important;
+    border: 1px solid #2C3343 !important;
+    border-radius: 7px !important;
+    font-size: 12px !important;
+  }
+
+  .live-bar-wrap {
+    display: none;
+    margin-bottom: 14px;
+    background: #0D1016;
+    border: 1px solid #262D3B;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .live-bar-wrap.active { display: block; }
+  .live-bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #D5DCE8;
+    margin-bottom: 7px;
+  }
+  .live-track {
+    width: 100%;
+    height: 6px;
+    background: #1E2330;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .live-fill {
+    height: 100%;
+    width: 0%;
+    background: #F05423;
+    border-radius: 999px;
+    transition: width 60ms linear;
+  }
+
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+    min-height: 300px;
+    align-content: start;
+  }
+  .gallery.single {
+    grid-template-columns: minmax(260px, 420px);
+    justify-content: center;
+  }
+  .frame-card {
+    background: #181C25;
+    border: 1px solid #262C39;
+    border-radius: 11px;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .frame-card:hover {
+    border-color: #3A4357;
+  }
+  .frame-card.live-active {
+    border-color: #F05423;
+  }
+  .frame-img-wrap {
+    position: relative;
+    border-radius: 7px;
+    overflow: hidden;
+    background: #090B0E;
+    cursor: zoom-in;
+  }
+  .frame-card img {
+    width: 100%;
+    height: auto;
+    display: block;
+    image-rendering: pixelated;
+  }
+  .frame-card.smooth img {
+    image-rendering: auto;
+  }
+  .frame-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: #A1AAB9;
+    gap: 6px;
+  }
+  .frame-foot span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .card-actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .mini-link {
+    background: #11141B;
+    border: 1px solid #2A3140;
+    border-radius: 6px;
+    color: #DCE2EE;
+    padding: 5px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    text-align: center;
+  }
+  .mini-link:hover {
+    background: #F05423;
+    border-color: #F05423;
+    color: #FFFFFF;
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    padding: 64px 24px;
+    text-align: center;
+    color: #7D879B;
+    background: #0D1016;
+    border: 1px dashed #2A3140;
+    border-radius: 12px;
+  }
+  .empty-state strong {
+    display: block;
+    color: #D5DCE8;
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+
+  .filmstrip-wrap, .history-wrap {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #202531;
+  }
+  .filmstrip-head {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #8E98AB;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .filmstrip {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 720px) {
+    .filmstrip { grid-template-columns: repeat(4, 1fr); }
+  }
+  .strip-cell {
+    background: #0C0E14;
+    border: 1px solid #232936;
+    border-radius: 8px;
+    padding: 5px;
+    text-align: center;
+  }
+  .strip-cell img {
+    width: 100%;
+    display: block;
+    border-radius: 4px;
+    image-rendering: pixelated;
+  }
+  .strip-cell span {
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    color: #8E98AB;
+  }
+  .history-strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .hist-thumb {
+    flex: 0 0 84px;
+    background: #0C0E14;
+    border: 1px solid #262D3B;
+    border-radius: 8px;
+    padding: 5px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .hist-thumb:hover {
+    border-color: #F05423;
+  }
+  .hist-thumb img {
+    width: 100%;
+    display: block;
+    border-radius: 4px;
+    image-rendering: pixelated;
+  }
+  .hist-thumb span {
+    display: block;
+    font-size: 10px;
+    color: #9BA4B5;
+    margin-top: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .drop-zone {
+    border: 1px dashed #3A4357;
+    background: #161A23;
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    margin-bottom: 14px;
+  }
+  .drop-zone:hover {
+    background: #1D2230;
+    border-color: #F05423;
+  }
+  .preview-box {
+    background: #0C0E14;
+    border: 1px solid #242A36;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .preview-box img {
+    max-width: 190px;
+    width: 100%;
+    border-radius: 6px;
+    image-rendering: pixelated;
+    border: 1px solid #2F3646;
+  }
+  .inpaint-stage {
+    position: relative;
+    width: 256px;
+    height: 256px;
+    margin: 0 auto 12px;
+    background: #0A0C10;
+    border: 1px solid #353D4F;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: crosshair;
+    user-select: none;
+  }
+  .inpaint-stage img, .inpaint-stage canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 256px;
+    height: 256px;
+    image-rendering: pixelated;
+  }
+
+  .morph-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .morph-hero img {
+    width: 268px;
+    height: 268px;
+    border: 1px solid #2F3646;
+    border-radius: 10px;
+    image-rendering: pixelated;
+    background: #090B0E;
+  }
+  .morph-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+  }
+
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 860px) {
+    .stats-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+  .stat-cell {
+    background: #12151C;
+    border: 1px solid #242A36;
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .stat-k {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #828CA0;
+  }
+  .stat-v {
+    font-size: 21px;
+    font-weight: 700;
+    color: #F8FAFC;
+    margin-top: 5px;
+  }
+  .train-layout {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 18px;
+  }
+  @media (max-width: 960px) {
+    .train-layout { grid-template-columns: 1fr; }
+  }
+  .target-note {
+    background: #161A24;
+    border: 1px solid #2A3140;
+    border-radius: 9px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: #CBD3E1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .target-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #162B20;
+    color: #4ADE80;
+    border: 1px solid #224D35;
+  }
+  .target-badge.new-ai {
+    background: #2B2114;
+    color: #FBBF24;
+    border-color: #543D1D;
+  }
+  .chart-box {
+    background: #0D1016;
+    border: 1px solid #232936;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 14px;
+  }
+  .console-box {
+    background: #090B0F;
+    color: #C7D0DF;
+    padding: 12px;
+    height: 195px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    border: 1px solid #222834;
+    border-radius: 10px;
+  }
+  .epoch-sample-img {
+    width: 100%;
+    display: block;
+    background: #090B0E;
+    border: 1px solid #262C39;
+    border-radius: 10px;
+    image-rendering: pixelated;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(6, 8, 12, 0.86);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-card {
+    background: #141821;
+    border: 1px solid #2F3647;
+    border-radius: 14px;
+    padding: 16px;
+    max-width: 560px;
+    width: 100%;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .modal-img {
+    width: 100%;
+    border-radius: 10px;
+    background: #090B0E;
+    display: block;
+    margin-bottom: 12px;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 100;
+    background: #181D27;
+    border: 1px solid #353E52;
+    color: #F3F5F8;
+    border-radius: 10px;
+    padding: 11px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    display: none;
+    max-width: 380px;
+  }
+  .toast.show { display: block; }
+  .toast.err {
+    background: #2B171A;
+    border-color: #6B2D35;
+    color: #FECACA;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand-wrap">
+    <div class="brand">
+      <div class="brand-mark mono">LD</div>
+      <h1>LittleDiff</h1>
+    </div>
+    <div class="status-pill mono">
+      <span id="hdrDot" class="dot"></span>
+      <span id="hdrStatus">Checking model...</span>
+    </div>
+    <span class="meta-tag mono" id="hdrEpoch">EPOCH -</span>
+    <span class="meta-tag mono" id="hdrParams">-</span>
+    <span class="meta-tag mono" id="hdrSR">AI-SR</span>
+    <span class="meta-tag mono" id="hdrDevice">-</span>
+  </div>
+  <div class="hdr-controls">
+    <select id="hdrCkptSelect" class="hdr-select" title="Switch AI Checkpoint" onchange="switchCheckpointFromHeader(this.value)"></select>
+    <button class="btn btn-sm" onclick="refreshStatus(true)">Reload</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="synth" onclick="switchTab('synth')">Create</button>
+  <button class="tab-btn" data-tab="inpaint" onclick="switchTab('inpaint')">Inpaint Brush</button>
+  <button class="tab-btn" data-tab="morph" onclick="switchTab('morph')">Morph GIF</button>
+  <button class="tab-btn" data-tab="remix" onclick="switchTab('remix')">Remix Image</button>
+  <button class="tab-btn" data-tab="train" onclick="switchTab('train')">Training Lab</button>
+</nav>
+
+<main>
+  <div id="warnBanner" class="banner"></div>
+
+  <section id="view-synth" class="view active">
+    <div class="prompt-hero">
+      <div class="prompt-row">
+        <div class="prompt-input-wrap">
+          <input id="promptInput" type="text" placeholder="Describe what you want to create (press Enter to generate)..." onkeydown="if(event.key==='Enter'){event.preventDefault(); runGenerate(false);}" />
+        </div>
+        <button class="btn" type="button" onclick="fillRandomIdea()" title="Fill a random prompt idea">Surprise Me</button>
+        <button id="genBtn" class="btn btn-primary" type="button" onclick="runGenerate(false)">Generate</button>
+      </div>
+      <div class="hero-subrow">
+        <div class="idea-pills" id="heroIdeaPills">
+          <span class="idea-label">Try:</span>
+          <button class="idea-chip" onclick="useIdea('a photo of a cute border terrier dog on green grass')">Border Terrier</button>
+          <button class="idea-chip" onclick="useIdea('a photo of a cute tri-color calico cat sitting')">Calico Cat</button>
+          <button class="idea-chip" onclick="useIdea('a red sports car on a road under blue sky')">Red Car</button>
+          <button class="idea-chip" onclick="useIdea('a black and white pencil sketch of the eiffel tower')">Sketch Eiffel</button>
+          <button class="idea-chip" onclick="useIdea('a ship sailing on the blue ocean')">Ocean Ship</button>
+          <button class="idea-chip" onclick="useIdea('colorful blooming flowers in a sunny garden')">Flowers</button>
+          <button class="idea-chip" onclick="useIdea('a woman in a red shirt standing outdoors')">Woman Outdoors</button>
+          <button class="idea-chip" onclick="useIdea('a black and white doodle sketch of a mushroom')">Sketch Mushroom</button>
+        </div>
+        <span class="prompt-mode-hint mono" id="promptFieldHint">Press Enter to create</span>
+      </div>
+    </div>
+
+    <div class="studio-grid">
+      <div class="panel">
+        <h2 class="panel-title">
+          <span>Quick Controls</span>
+          <span class="mono" id="ctrlRes">32x32</span>
+        </h2>
+
+        <div id="classOnlyControls" style="display:none; margin-bottom:14px;">
+          <div class="field">
+            <label><span>Pick a Category</span><span class="mono field-val" id="selectedClassLabel">all</span></label>
+            <input id="classSearchInput" class="class-search" type="text" placeholder="Filter categories (e.g. border terrier, calico)..." oninput="filterClassChips(this.value)" />
+            <div id="classGrid" class="class-grid"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span>Quality Preset</span><span class="mono field-val" id="qualityHint">Balanced</span></label>
+          <div class="seg-group" id="qualitySeg">
+            <button type="button" class="seg-btn" data-q="fast" onclick="applyQualityPreset('fast')">Fast</button>
+            <button type="button" class="seg-btn active" data-q="balanced" onclick="applyQualityPreset('balanced')">Balanced</button>
+            <button type="button" class="seg-btn" data-q="sharp" onclick="applyQualityPreset('sharp')">Sharp</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span>Output Size</span><span class="mono field-val" id="srBadge">AI Upscaler</span></label>
+          <div class="seg-group cols-4" id="resSeg">
+            <button type="button" class="seg-btn" data-res="32" onclick="setResValue(32)">32px</button>
+            <button type="button" class="seg-btn" data-res="64" onclick="setResValue(64)">64px</button>
+            <button type="button" class="seg-btn active" data-res="128" onclick="setResValue(128)">128px</button>
+            <button type="button" class="seg-btn" data-res="256" onclick="setResValue(256)">256px</button>
+          </div>
+          <select id="resSelect" style="margin-top:7px;" onchange="syncResSeg()">
+            <option value="16">16 x 16 (Low-Res Pixel)</option>
+            <option value="24">24 x 24 (Retro Low-Res)</option>
+            <option value="32">32 x 32 (Native Base)</option>
+            <option value="64">64 x 64 (2x Neural AI Upscale)</option>
+            <option value="128" selected>128 x 128 (4x Neural AI Upscale)</option>
+            <option value="256">256 x 256 (8x Neural AI Upscale)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label><span>Images Per Batch</span></label>
+          <div class="seg-group cols-4" id="countSeg">
+            <button type="button" class="seg-btn" data-cnt="1" onclick="setCountValue(1)">1</button>
+            <button type="button" class="seg-btn active" data-cnt="4" onclick="setCountValue(4)">4</button>
+            <button type="button" class="seg-btn" data-cnt="9" onclick="setCountValue(9)">9</button>
+            <button type="button" class="seg-btn" data-cnt="16" onclick="setCountValue(16)">16</button>
+          </div>
+          <select id="countSelect" style="display:none;">
+            <option value="1">1</option>
+            <option value="4" selected>4</option>
+            <option value="9">9</option>
+            <option value="16">16</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button class="btn" style="flex:1;" onclick="runGenerate(true)">Save Grid</button>
+          <button class="btn" id="dlGridBtn" style="flex:1;" disabled onclick="downloadLastGrid()">Download</button>
+        </div>
+
+        <details class="adv-box">
+          <summary>Advanced Settings</summary>
+          <div class="adv-body">
+            <div id="t2iExtraControls">
+              <div class="field">
+                <label><span>Negative Prompt (Avoid)</span></label>
+                <input id="negPromptInput" type="text" placeholder="e.g. blurry, dark, black and white" />
+              </div>
+            </div>
+
+            <div id="classAdvControls" style="display:none;">
+              <div class="field">
+                <label><span>Blend Second Class</span><span class="mono field-val" id="blendPct">0%</span></label>
+                <div class="row-2">
+                  <select id="blendSelect"><option value="">None</option></select>
+                  <input id="blendAlpha" type="range" min="0" max="1" step="0.05" value="0" oninput="document.getElementById('blendPct').textContent = Math.round(this.value*100) + '%'" />
+                </div>
+              </div>
+              <div class="field">
+                <label><span>Avoid Class</span><span class="mono field-val" id="negVal">0.00</span></label>
+                <div class="row-2">
+                  <select id="negSelect"><option value="">None</option></select>
+                  <input id="negRange" type="range" min="0" max="3.0" step="0.25" value="0" oninput="document.getElementById('negVal').textContent = Number(this.value).toFixed(2)" />
+                </div>
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label><span>Steps</span><span class="mono field-val" id="stepsVal">32</span></label>
+                <input id="stepsRange" type="range" min="8" max="64" step="2" value="32" oninput="document.getElementById('stepsVal').textContent = this.value" />
+              </div>
+              <div class="field">
+                <label><span>Guidance (CFG)</span><span class="mono field-val" id="cfgVal">4.25</span></label>
+                <input id="cfgRange" type="range" min="1.0" max="8.0" step="0.25" value="4.25" oninput="document.getElementById('cfgVal').textContent = Number(this.value).toFixed(2)" />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label><span>ODE Solver</span></label>
+                <select id="solverSelect">
+                  <option value="heun" selected>Heun (RK2)</option>
+                  <option value="midpoint">Midpoint (RK2)</option>
+                  <option value="euler">Euler (Fast)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label><span>Display Filter</span></label>
+                <select id="resampleSelect">
+                  <option value="nearest" selected>Crisp Pixels</option>
+                  <option value="lanczos">Smooth Lanczos</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label><span>Time Shift</span><span class="mono field-val" id="shiftVal">1.00</span></label>
+                <input id="shiftRange" type="range" min="0.5" max="2.5" step="0.1" value="1.0" oninput="document.getElementById('shiftVal').textContent = Number(this.value).toFixed(2)" />
+              </div>
+              <div class="field">
+                <label><span>Seed</span><a href="#" class="mono" style="color:#F05423; text-decoration:none; font-size:11px;" onclick="document.getElementById('seedInput').value=''; return false;">Random</a></label>
+                <input id="seedInput" type="number" placeholder="Auto" />
+              </div>
+            </div>
+
+            <label class="check-row">
+              <input id="cfgIntervalCheck" type="checkbox" checked />
+              <span>CFG Interval (cleaner colors)</span>
+            </label>
+          </div>
+        </details>
+      </div>
+
+      <div class="lightbox">
+        <div class="lightbox-bar">
+          <div>
+            <div class="lightbox-title">Output Gallery</div>
+            <div class="lightbox-meta mono" id="outputMeta">Type a prompt above and hit Generate to watch images form live.</div>
+          </div>
+          <div class="lightbox-tools mono">
+            <select id="liveModeSelect" class="dark-select">
+              <option value="xt" selected>Live: Noise -> Image</option>
+              <option value="x1">Live: Dream Preview</option>
+            </select>
+            <select id="livePaceSelect" class="dark-select">
+              <option value="0" selected>Realtime</option>
+              <option value="45">Slow-Mo</option>
+            </select>
+            <span style="font-size:12px; color:#8E98AB;" id="timingMeta"></span>
+          </div>
+        </div>
+
+        <div id="synthLiveBar" class="live-bar-wrap mono">
+          <div class="live-bar-head">
+            <span id="synthLiveText">GENERATING...</span>
+            <span id="synthLiveT">t = 0.00</span>
+          </div>
+          <div class="live-track"><div id="synthLiveFill" class="live-fill"></div></div>
+        </div>
+
+        <div id="gallery" class="gallery">
+          <div class="empty-state">
+            <strong>Ready to create</strong>
+            Click any prompt idea above or type your own sentence and press Enter.
+          </div>
+        </div>
+
+        <div class="filmstrip-wrap" id="filmstripWrap" style="display:none;">
+          <div class="filmstrip-head mono">
+            <span>Denoising Filmstrip (Noise to Final Image)</span>
+            <span id="filmstripInfo"></span>
+          </div>
+          <div id="filmstrip" class="filmstrip"></div>
+        </div>
+
+        <div class="history-wrap" id="historyWrap" style="display:none;">
+          <div class="filmstrip-head mono">
+            <span>Recent History (Click to restore)</span>
+            <span id="historyCount">0</span>
+          </div>
+          <div id="historyStrip" class="history-strip"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-inpaint" class="view">
+    <div class="studio-grid">
+      <div class="panel">
+        <h2 class="panel-title"><span>Paint-to-Edit Inpaint</span><span class="mono">Flow RePaint</span></h2>
+
+        <div class="drop-zone" onclick="document.getElementById('inpaintFile').click()">
+          <strong>Choose Image to Edit</strong>
+          <div style="font-size:12px; color:#8E98AB; margin-top:4px;">Upload PNG/JPG or click "Inpaint" on any generated image.</div>
+          <input id="inpaintFile" type="file" accept="image/*" style="display:none;" onchange="handleInpaintFile(this.files[0])" />
+        </div>
+
+        <div class="inpaint-stage" id="inpaintStage">
+          <img id="inpaintBgImg" alt="" style="display:none;" />
+          <canvas id="inpaintCanvas" width="256" height="256"></canvas>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:14px;">
+          <button class="btn btn-sm" style="flex:1;" onclick="clearInpaintMask()">Clear Paint</button>
+          <button class="btn btn-sm" style="flex:1;" onclick="fillCenterMask()">Mask Center</button>
+        </div>
+
+        <div class="field">
+          <label><span>Brush Size</span><span class="mono field-val" id="brushVal">28px</span></label>
+          <input id="brushRange" type="range" min="10" max="70" value="28" oninput="document.getElementById('brushVal').textContent = this.value + 'px'" />
+        </div>
+
+        <div class="field">
+          <label><span>Fill Painted Area With</span></label>
+          <select id="inpaintClassSelect"></select>
+          <input id="inpaintPromptInput" type="text" placeholder="Describe what should appear in the painted area..." style="display:none;" />
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label><span>Steps</span><span class="mono field-val" id="inpStepsVal">36</span></label>
+            <input id="inpStepsRange" type="range" min="16" max="64" step="4" value="36" oninput="document.getElementById('inpStepsVal').textContent = this.value" />
+          </div>
+          <div class="field">
+            <label><span>CFG</span><span class="mono field-val" id="inpCfgVal">4.00</span></label>
+            <input id="inpCfgRange" type="range" min="1.0" max="7.0" step="0.25" value="4.00" oninput="document.getElementById('inpCfgVal').textContent = Number(this.value).toFixed(2)" />
+          </div>
+        </div>
+
+        <button id="inpaintBtn" class="btn btn-primary btn-block" onclick="runInpaint()">Inpaint Masked Area</button>
+      </div>
+
+      <div class="lightbox">
+        <div class="lightbox-bar">
+          <div>
+            <div class="lightbox-title">Inpainted Variations</div>
+            <div class="lightbox-meta mono" id="inpaintMeta">Paint over the region you want LittleDiff to redraw.</div>
+          </div>
+        </div>
+        <div id="inpaintLiveBar" class="live-bar-wrap mono">
+          <div class="live-bar-head">
+            <span id="inpaintLiveText">INPAINTING...</span>
+            <span id="inpaintLiveT">t = 0.00</span>
+          </div>
+          <div class="live-track"><div id="inpaintLiveFill" class="live-fill"></div></div>
+        </div>
+        <div id="inpaintGallery" class="gallery">
+          <div class="empty-state">
+            <strong>No edits yet</strong>
+            Load an image on the left, brush over the area to replace, and click Inpaint.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-morph" class="view">
+    <div class="studio-grid">
+      <div class="panel">
+        <h2 class="panel-title"><span>Smooth Morph Animation</span><span class="mono">GIF</span></h2>
+
+        <div class="field">
+          <label><span>Start Image (A)</span></label>
+          <select id="morphClassA"></select>
+          <input id="morphPromptA" type="text" value="a photo of a cute border terrier dog on green grass" style="display:none;" />
+        </div>
+        <div class="field">
+          <label><span>End Image (B)</span></label>
+          <select id="morphClassB"></select>
+          <input id="morphPromptB" type="text" value="a photo of a tri-color calico cat sitting" style="display:none;" />
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label><span>Start Seed</span></label>
+            <input id="morphSeedA" type="number" placeholder="Auto" />
+          </div>
+          <div class="field">
+            <label><span>End Seed</span></label>
+            <input id="morphSeedB" type="number" placeholder="Auto" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span>Frames</span><span class="mono field-val" id="morphFramesVal">12</span></label>
+          <input id="morphFramesRange" type="range" min="6" max="16" step="2" value="12" oninput="document.getElementById('morphFramesVal').textContent = this.value" />
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label><span>Steps</span><span class="mono field-val" id="morphStepsVal">32</span></label>
+            <input id="morphStepsRange" type="range" min="16" max="56" step="4" value="32" oninput="document.getElementById('morphStepsVal').textContent = this.value" />
+          </div>
+          <div class="field">
+            <label><span>CFG</span><span class="mono field-val" id="morphCfgVal">4.25</span></label>
+            <input id="morphCfgRange" type="range" min="1.0" max="7.0" step="0.25" value="4.25" oninput="document.getElementById('morphCfgVal').textContent = Number(this.value).toFixed(2)" />
+          </div>
+        </div>
+
+        <button id="morphBtn" class="btn btn-primary btn-block" onclick="runMorph()">Create Morph GIF</button>
+        <button id="dlGifBtn" class="btn btn-block" style="margin-top:8px;" disabled onclick="downloadMorphGif()">Download GIF</button>
+      </div>
+
+      <div class="lightbox">
+        <div class="lightbox-bar">
+          <div>
+            <div class="lightbox-title">Morph Preview</div>
+            <div class="lightbox-meta mono" id="morphMeta">Pick a start and end subject, then click Create Morph GIF.</div>
+          </div>
+        </div>
+        <div id="morphHero" class="morph-hero" style="display:none;">
+          <img id="morphGifImg" alt="Morph GIF" />
+        </div>
+        <div id="morphStrip" class="morph-strip">
+          <div class="empty-state">
+            <strong>No morph created yet</strong>
+            Smoothly blend any two prompts or categories into a looping GIF.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-remix" class="view">
+    <div class="studio-grid">
+      <div class="panel">
+        <h2 class="panel-title"><span>Remix Existing Image</span><span class="mono">Img2Img</span></h2>
+        <div class="drop-zone" onclick="document.getElementById('remixFile').click()">
+          <strong>Upload Source Image</strong>
+          <div style="font-size:12px; color:#8E98AB; margin-top:4px;">Click to pick PNG/JPG, or press "Remix" on any gallery card.</div>
+          <input id="remixFile" type="file" accept="image/*" style="display:none;" onchange="handleRemixFile(this.files[0])" />
+        </div>
+        <div id="remixSourceWrap" class="preview-box" style="display:none;">
+          <img id="remixSourcePreview" alt="Source" />
+          <div class="mono" style="font-size:11px; color:#8E98AB; margin-top:6px;">Source Reference</div>
+        </div>
+
+        <div class="field">
+          <label><span>Target Style / Prompt</span></label>
+          <select id="remixClassSelect"></select>
+          <input id="remixPromptInput" type="text" placeholder="Describe how to transform this image..." style="display:none;" />
+        </div>
+
+        <div class="field">
+          <label><span>Change Strength</span><span class="mono field-val" id="strengthVal">0.60</span></label>
+          <input id="strengthRange" type="range" min="0.15" max="0.95" step="0.05" value="0.60" oninput="document.getElementById('strengthVal').textContent = Number(this.value).toFixed(2)" />
+        </div>
+
+        <div class="field">
+          <label><span>Guidance (CFG)</span><span class="mono field-val" id="remixCfgVal">4.00</span></label>
+          <input id="remixCfgRange" type="range" min="1.0" max="7.0" step="0.25" value="4.00" oninput="document.getElementById('remixCfgVal').textContent = Number(this.value).toFixed(2)" />
+        </div>
+
+        <button id="remixBtn" class="btn btn-primary btn-block" onclick="runRemix()">Remix Image (4 Variations)</button>
+      </div>
+
+      <div class="lightbox">
+        <div class="lightbox-bar">
+          <div>
+            <div class="lightbox-title">Remix Results</div>
+            <div class="lightbox-meta mono" id="remixMeta">Upload a source image or send one from Create.</div>
+          </div>
+        </div>
+        <div id="remixLiveBar" class="live-bar-wrap mono">
+          <div class="live-bar-head">
+            <span id="remixLiveText">REMIXING...</span>
+            <span id="remixLiveT">t = 0.00</span>
+          </div>
+          <div class="live-track"><div id="remixLiveFill" class="live-fill"></div></div>
+        </div>
+        <div id="remixGallery" class="gallery">
+          <div class="empty-state">
+            <strong>No remixed images yet</strong>
+            Turn any photo or generated image into fresh variations.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-train" class="view">
+    <div class="stats-strip mono">
+      <div class="stat-cell"><div class="stat-k">Status</div><div class="stat-v" id="stStatus">-</div></div>
+      <div class="stat-cell"><div class="stat-k">Epoch</div><div class="stat-v" id="stEpoch">-</div></div>
+      <div class="stat-cell"><div class="stat-k">Last Loss</div><div class="stat-v" id="stLoss">-</div></div>
+      <div class="stat-cell"><div class="stat-k">Best Loss</div><div class="stat-v" id="stBest">-</div></div>
+      <div class="stat-cell"><div class="stat-k">Speed</div><div class="stat-v" id="stSpeed">-</div></div>
+    </div>
+
+    <div class="train-layout">
+      <div class="panel">
+        <h2 class="panel-title"><span>Train &amp; Continue AI</span><span class="mono" id="stUpdated">-</span></h2>
+
+        <div class="row-2" style="margin-bottom:12px;">
+          <div class="field" style="margin:0;">
+            <label><span>AI Type &amp; Dataset</span></label>
+            <select id="trainPresetSelect" onchange="updateTrainTargetPreview()">
+              <option value="text2img_32" selected>Free-Text Prompt AI 32px (All-In-One Sentences)</option>
+              <option value="text2img_64">Free-Text Prompt AI 64px (High-Res Sentences)</option>
+              <option value="mega_mix_32">Mega Mix 32px (63-Class World + Drawings + Pets)</option>
+              <option value="mega_mix_64">Mega Mix 64px (High-Res Class Model)</option>
+              <option value="tiny_imagenet_64">General Knowledge 64px (Tiny-ImageNet)</option>
+              <option value="pets_special_64">Border Terriers &amp; Calico Cats 64px</option>
+              <option value="drawings_64">Drawings / Sketches 64px (QuickDraw)</option>
+              <option value="drawings_32">Drawings / Sketches 32px (QuickDraw)</option>
+              <option value="cifar100_32">CIFAR-100 32px</option>
+              <option value="anime_64">Anime Illustrations 64px</option>
+              <option value="paintings_64">WikiArt Paintings 64px</option>
+              <option value="cifar10_32">CIFAR-10 32px</option>
+              <option value="cifar10_16">CIFAR-10 16px (Retro)</option>
+              <option value="stl10_64">STL-10 64px</option>
+              <option value="stl10_96">STL-10 96px</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label><span>Model Size</span></label>
+            <select id="modelSizeSelect" onchange="updateTrainTargetPreview()">
+              <option value="base">Base (Fastest)</option>
+              <option value="medium" selected>Medium (Recommended / Current T2I)</option>
+              <option value="large">Large (39.6M / Current MegaMix)</option>
+              <option value="xl">XL (68.0M Class Model)</option>
+              <option value="ultra">Ultra (115.5M Class Model)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span>Training Duration</span><span class="mono field-val" id="durLabel">20 minutes</span></label>
+          <div class="seg-group cols-5" id="durSeg" style="margin-bottom:10px;">
+            <button type="button" class="seg-btn" data-min="10" onclick="setTrainMinutes(10)">10m</button>
+            <button type="button" class="seg-btn active" data-min="20" onclick="setTrainMinutes(20)">20m</button>
+            <button type="button" class="seg-btn" data-min="30" onclick="setTrainMinutes(30)">30m</button>
+            <button type="button" class="seg-btn" data-min="60" onclick="setTrainMinutes(60)">1 hr</button>
+            <button type="button" class="seg-btn" data-min="0" onclick="setTrainMinutes(0)">By Epochs</button>
+          </div>
+          <div class="row-2">
+            <div class="dur-box active-mode" id="minutesBox">
+              <label for="maxMinutesInput">
+                <span>Time Limit (Minutes)</span>
+                <span class="mono" id="minModeTag" style="color:#4ADE80; font-size:10px;">ACTIVE</span>
+              </label>
+              <input id="maxMinutesInput" type="number" min="0" max="600" value="20" oninput="syncDurSeg()" />
+            </div>
+            <div class="dur-box inactive-mode" id="epochsBox">
+              <label for="addEpochsInput">
+                <span>Extra Epochs to Train</span>
+                <span class="mono" id="epModeTag" style="color:#7D879B; font-size:10px;">OFF</span>
+              </label>
+              <input id="addEpochsInput" type="number" min="1" max="500" value="10" onfocus="if(Number(document.getElementById('maxMinutesInput').value)>0){ setTrainMinutes(0); }" oninput="syncDurSeg()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="target-note mono">
+          <span id="trainTargetText">Target: text2img_medium_32px.pt</span>
+          <span id="trainTargetBadge" class="target-badge">RESUMES EXISTING AI</span>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:14px;">
+          <button id="startTrainBtn" class="btn btn-primary" style="flex:1;" onclick="startMoreTraining()">Start / Continue Training</button>
+          <button id="stopTrainBtn" class="btn btn-danger" onclick="stopTraining()">Stop</button>
+        </div>
+
+        <details class="adv-box" style="margin-top:0; margin-bottom:14px;">
+          <summary>Custom Dataset Folder &amp; Manual Checkpoint Load</summary>
+          <div class="adv-body">
+            <div class="field">
+              <label><span>Optional Custom Image Folder</span></label>
+              <input id="customDirInput" type="text" placeholder="e.g. C:\Users\...\my_images" oninput="updateTrainTargetPreview()" />
+            </div>
+            <div class="field">
+              <label><span>Switch Loaded Checkpoint</span></label>
+              <div style="display:flex; gap:8px;">
+                <select id="ckptSelect" style="flex:1;"></select>
+                <button class="btn btn-sm" onclick="switchCheckpoint()">Load</button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div class="chart-box">
+          <svg id="lossSvg" viewBox="0 0 560 175" width="100%" height="175" style="display:block;"></svg>
+        </div>
+
+        <div class="console-box mono" id="trainConsole">No studio-launched training output yet.</div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">
+          <span>Training Progress Snapshots</span>
+          <span class="mono" id="sampleNameLabel">-</span>
+        </h2>
+        <div class="field" id="sampleSliderWrap" style="display:none;">
+          <label><span>Scrub Epochs</span><span class="mono field-val" id="sampleIdxLabel">1 / 1</span></label>
+          <input id="sampleSlider" type="range" min="0" max="0" value="0" oninput="showSampleByIndex(Number(this.value))" />
+        </div>
+        <div id="sampleViewer">
+          <div class="empty-state">
+            <strong>No snapshots yet</strong>
+            Validation grids appear here automatically after each training epoch.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="imgModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="mono" id="modalTitle" style="font-size:12px; color:#D5DCE8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Preview</div>
+      <button class="btn btn-sm" onclick="closeModal()">Close</button>
+    </div>
+    <img id="modalImg" class="modal-img" alt="Zoomed image" />
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const T2I_IDEAS = [
+  "a photo of a cute border terrier dog on green grass",
+  "a photo of a cute tri-color calico cat sitting",
+  "a bright red sports car on a road under blue sky",
+  "a black and white pencil sketch of the eiffel tower",
+  "a ship sailing on the blue ocean",
+  "colorful blooming flowers in a sunny garden",
+  "a woman in a red shirt standing outdoors",
+  "a black and white doodle sketch of a mushroom",
+  "an airplane flying across a clear blue sky",
+  "a dog running on the grass in sunlight",
+];
+
+let appState = {
+  classes: [],
+  availableCheckpoints: [],
+  isTextModel: false,
+  selectedClass: "all",
+  lastGridUrl: null,
+  lastSeed: null,
+  lastBatchData: null,
+  lastMorphGifUrl: null,
+  remixSourceB64: null,
+  inpaintSourceB64: null,
+  sampleFiles: [],
+  history: [],
+  painting: false,
+  switchingCheckpoint: false,
+};
+
+let toastTimer = null;
+function showToast(msg, isError) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (isError ? " err" : "");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = "toast"; }, isError ? 5000 : 2800);
+}
+
+function formatCheckpointLabel(fname) {
+  if (fname === "latest.pt") return "CIFAR-10 Classic (32px, Base) [latest.pt]";
+  if (fname.startsWith("text2img_")) {
+    const parts = fname.replace(".pt", "").split("_");
+    const sz = parts[1] ? parts[1].charAt(0).toUpperCase() + parts[1].slice(1) : "";
+    const res = parts[2] || "32px";
+    return `Free-Text Prompt AI (${res}, ${sz}) [${fname}]`;
+  }
+  if (fname.startsWith("megamix_")) {
+    const parts = fname.replace(".pt", "").split("_");
+    const sz = parts[1] ? parts[1].charAt(0).toUpperCase() + parts[1].slice(1) : "";
+    const res = parts[2] || "32px";
+    return `Mega Mix 63-Class (${res}, ${sz}) [${fname}]`;
+  }
+  return fname;
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+  if (name === "train") {
+    updateTrainTargetPreview();
+    refreshStatus(false);
+  }
+}
+
+function useIdea(text) {
+  const inp = document.getElementById("promptInput");
+  inp.value = text;
+  inp.focus();
+  runGenerate(false);
+}
+
+function fillRandomIdea() {
+  const inp = document.getElementById("promptInput");
+  if (appState.isTextModel) {
+    const pick = T2I_IDEAS[Math.floor(Math.random() * T2I_IDEAS.length)];
+    inp.value = pick;
+  } else if (appState.classes.length > 0) {
+    const pick = appState.classes[Math.floor(Math.random() * appState.classes.length)];
+    inp.value = pick;
+  }
+  runGenerate(false);
+}
+
+function applyQualityPreset(mode) {
+  document.querySelectorAll("#qualitySeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.q === mode));
+  const stepsEl = document.getElementById("stepsRange");
+  const solverEl = document.getElementById("solverSelect");
+  const hint = document.getElementById("qualityHint");
+  if (mode === "fast") {
+    stepsEl.value = "16";
+    solverEl.value = "euler";
+    hint.textContent = "16 steps (Fast)";
+  } else if (mode === "sharp") {
+    stepsEl.value = "48";
+    solverEl.value = "heun";
+    hint.textContent = "48 steps (Sharp)";
+  } else {
+    stepsEl.value = "32";
+    solverEl.value = "heun";
+    hint.textContent = "32 steps (Balanced)";
+  }
+  document.getElementById("stepsVal").textContent = stepsEl.value;
+}
+
+function setResValue(val) {
+  document.getElementById("resSelect").value = String(val);
+  syncResSeg();
+}
+
+function syncResSeg() {
+  const cur = String(document.getElementById("resSelect").value);
+  document.querySelectorAll("#resSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.res === cur));
+}
+
+function setCountValue(val) {
+  document.getElementById("countSelect").value = String(val);
+  document.querySelectorAll("#countSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.cnt === String(val)));
+}
+
+function setTrainMinutes(mins) {
+  document.getElementById("maxMinutesInput").value = String(mins);
+  syncDurSeg();
+}
+
+function syncDurSeg() {
+  const mins = Number(document.getElementById("maxMinutesInput").value) || 0;
+  const eps = Number(document.getElementById("addEpochsInput").value) || 10;
+  document.querySelectorAll("#durSeg .seg-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.min) === mins));
+  document.getElementById("durLabel").textContent = mins > 0 ? `${mins} minutes` : `+${eps} epochs`;
+
+  const minBox = document.getElementById("minutesBox");
+  const epBox = document.getElementById("epochsBox");
+  const minTag = document.getElementById("minModeTag");
+  const epTag = document.getElementById("epModeTag");
+  if (minBox && epBox) {
+    const byTime = mins > 0;
+    minBox.className = "dur-box " + (byTime ? "active-mode" : "inactive-mode");
+    epBox.className = "dur-box " + (byTime ? "inactive-mode" : "active-mode");
+    minTag.textContent = byTime ? "ACTIVE" : "OFF";
+    minTag.style.color = byTime ? "#4ADE80" : "#7D879B";
+    epTag.textContent = byTime ? "OFF" : "ACTIVE";
+    epTag.style.color = byTime ? "#7D879B" : "#4ADE80";
+  }
+}
+
+function computeTargetCheckpointName() {
+  const customDir = (document.getElementById("customDirInput").value || "").trim();
+  const preset = document.getElementById("trainPresetSelect").value || "text2img_32";
+  const size = (document.getElementById("modelSizeSelect").value || "medium").toLowerCase();
+  if (!customDir && preset.startsWith("text2img_")) {
+    const t2iSize = ["base", "medium", "large"].includes(size) ? size : "large";
+    const sz = preset.includes("64") ? 64 : 32;
+    return `text2img_${t2iSize}_${sz}px.pt`;
+  }
+  if (customDir) {
+    const sz = preset.includes("64") ? 64 : (preset.includes("96") ? 96 : (preset.includes("16") ? 16 : 32));
+    return size !== "base" ? `custom_${size}_${sz}px.pt` : `custom_${sz}px.pt`;
+  }
+  const map = {
+    "mega_mix_32": size !== "base" ? `megamix_${size}_32px.pt` : "megamix_32px.pt",
+    "mega_mix_64": size !== "base" ? `megamix_${size}_64px.pt` : "megamix_64px.pt",
+    "tiny_imagenet_64": size !== "base" ? `world_${size}_64px.pt` : "world_64px.pt",
+    "pets_special_64": size !== "base" ? `pets_special_${size}_64px.pt` : "pets_special_64px.pt",
+    "drawings_64": size !== "base" ? `drawings_${size}_64px.pt` : "drawings_64px.pt",
+    "drawings_32": size !== "base" ? `drawings_${size}_32px.pt` : "drawings_32px.pt",
+    "cifar100_32": size !== "base" ? `cifar100_${size}_32px.pt` : "cifar100_32px.pt",
+    "anime_64": size !== "base" ? `anime_${size}_64px.pt` : "anime_64px.pt",
+    "paintings_64": size !== "base" ? `paintings_${size}_64px.pt` : "paintings_64px.pt",
+    "cifar10_16": size !== "base" ? `cifar10_${size}_16px.pt` : "cifar10_16px.pt",
+    "stl10_64": size !== "base" ? `stl10_${size}_64px.pt` : "stl10_64px.pt",
+    "stl10_96": size !== "base" ? `stl10_${size}_96px.pt` : "stl10_96px.pt",
+    "cifar10_32": size !== "base" ? `cifar10_${size}_32px.pt` : "latest.pt",
+  };
+  return map[preset] || "latest.pt";
+}
+
+function updateTrainTargetPreview() {
+  const fname = computeTargetCheckpointName();
+  const exists = appState.availableCheckpoints.includes(fname);
+  document.getElementById("trainTargetText").textContent = "Target file: " + fname;
+  const badge = document.getElementById("trainTargetBadge");
+  if (exists) {
+    badge.textContent = "CONTINUES EXISTING AI";
+    badge.className = "target-badge";
+  } else {
+    badge.textContent = "CREATES NEW AI";
+    badge.className = "target-badge new-ai";
+  }
+}
+
+function populateSelect(id, classes, includeNoneLabel, defaultVal) {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = "";
+  if (includeNoneLabel !== null) {
+    const opt = document.createElement("option");
+    opt.value = includeNoneLabel === "Unconditional" ? "uncond" : "";
+    opt.textContent = includeNoneLabel;
+    sel.appendChild(opt);
+  }
+  classes.forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+  if (prev && [...sel.options].some(o => o.value === prev)) {
+    sel.value = prev;
+  } else if (defaultVal && [...sel.options].some(o => o.value === defaultVal)) {
+    sel.value = defaultVal;
+  }
+}
+
+function filterClassChips(query) {
+  const q = (query || "").trim().toLowerCase();
+  document.querySelectorAll("#classGrid .chip").forEach(btn => {
+    const match = !q || btn.textContent.toLowerCase().includes(q);
+    btn.style.display = match ? "" : "none";
+  });
+}
+
+function renderClassSelectors(classes) {
+  const key = JSON.stringify(classes);
+  if (JSON.stringify(appState.classes) === key && document.getElementById("classGrid").children.length > 0) {
+    return;
+  }
+  appState.classes = classes;
+  const grid = document.getElementById("classGrid");
+  grid.innerHTML = "";
+  const special = ["all", "random", "uncond"];
+  [...special, ...classes].forEach(name => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (appState.selectedClass === name ? " selected" : "");
+    btn.textContent = name;
+    btn.title = name;
+    btn.onclick = () => {
+      appState.selectedClass = name;
+      document.getElementById("promptInput").value = "";
+      document.getElementById("selectedClassLabel").textContent = name;
+      document.querySelectorAll("#classGrid .chip").forEach(c => c.classList.toggle("selected", c.textContent === name));
+    };
+    grid.appendChild(btn);
+  });
+
+  populateSelect("blendSelect", classes, "None", "");
+  populateSelect("negSelect", classes, "None", "");
+  populateSelect("remixClassSelect", classes, "Unconditional", classes[0] || "uncond");
+  populateSelect("inpaintClassSelect", classes, "Unconditional", classes[0] || "uncond");
+  populateSelect("morphClassA", classes, null, classes[0] || "");
+  populateSelect("morphClassB", classes, null, classes[Math.min(8, classes.length - 1)] || "");
+}
+
+function drawLossChart(history) {
+  const svg = document.getElementById("lossSvg");
+  if (!history || history.length === 0) {
+    svg.innerHTML = '<text x="280" y="90" text-anchor="middle" fill="#6B758A" font-family="monospace" font-size="12">Waiting for training history...</text>';
+    return;
+  }
+  const W = 560, H = 175, padL = 48, padR = 16, padT = 16, padB = 26;
+  const losses = history.map(h => h.loss);
+  const minL = Math.min(...losses);
+  const maxL = Math.max(...losses);
+  const span = Math.max(1e-4, maxL - minL);
+  const yMin = Math.max(0, minL - span * 0.1);
+  const yMax = maxL + span * 0.1;
+
+  const xOf = (i) => padL + (history.length === 1 ? (W - padL - padR) / 2 : (i / (history.length - 1)) * (W - padL - padR));
+  const yOf = (v) => padT + (1 - (v - yMin) / Math.max(1e-5, yMax - yMin)) * (H - padT - padB);
+
+  const pts = history.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.loss).toFixed(1)}`).join(" ");
+  let gridLines = "";
+  for (let k = 0; k <= 4; k++) {
+    const val = yMin + (k / 4) * (yMax - yMin);
+    const y = yOf(val);
+    gridLines += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#202634" stroke-width="1"/>`;
+    gridLines += `<text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#8C96AA" font-family="monospace" font-size="10">${val.toFixed(3)}</text>`;
+  }
+
+  const firstEp = history[0].epoch;
+  const lastEp = history[history.length - 1].epoch;
+  svg.innerHTML = `
+    ${gridLines}
+    <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#394256" stroke-width="1"/>
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#394256" stroke-width="1"/>
+    <polyline fill="none" stroke="#F05423" stroke-width="2.4" stroke-linejoin="round" points="${pts}" />
+    <text x="${padL}" y="${H - 7}" fill="#8C96AA" font-family="monospace" font-size="10">Epoch ${firstEp}</text>
+    <text x="${W - padR}" y="${H - 7}" text-anchor="end" fill="#8C96AA" font-family="monospace" font-size="10">Epoch ${lastEp}</text>
+  `;
+}
+
+function showSampleByIndex(idx) {
+  if (!appState.sampleFiles.length) return;
+  const clamped = Math.max(0, Math.min(appState.sampleFiles.length - 1, idx));
+  const fname = appState.sampleFiles[clamped];
+  document.getElementById("sampleNameLabel").textContent = fname;
+  document.getElementById("sampleIdxLabel").textContent = `${clamped + 1} / ${appState.sampleFiles.length}`;
+  document.getElementById("sampleViewer").innerHTML = `<img class="epoch-sample-img" src="/samples/${encodeURIComponent(fname)}?t=${Date.now()}" alt="${fname}" />`;
+}
+
+function applyModelModeUI(isText, vocabSize) {
+  appState.isTextModel = !!isText;
+  document.getElementById("t2iExtraControls").style.display = isText ? "block" : "none";
+  document.getElementById("classOnlyControls").style.display = isText ? "none" : "block";
+  document.getElementById("classAdvControls").style.display = isText ? "none" : "block";
+  document.getElementById("heroIdeaPills").style.display = isText ? "flex" : "none";
+
+  const inp = document.getElementById("promptInput");
+  inp.placeholder = isText
+    ? "Type any sentence (e.g. a cute border terrier dog on green grass) and press Enter..."
+    : "Type a category or blend two (e.g. border terrier, calico cat, red car)...";
+  document.getElementById("promptFieldHint").textContent = isText
+    ? `Free-Text AI (${vocabSize || 0} words) | Enter to generate`
+    : "Class Model | Pick below or type a category";
+
+  document.getElementById("inpaintClassSelect").style.display = isText ? "none" : "block";
+  document.getElementById("inpaintPromptInput").style.display = isText ? "block" : "none";
+  document.getElementById("remixClassSelect").style.display = isText ? "none" : "block";
+  document.getElementById("remixPromptInput").style.display = isText ? "block" : "none";
+  document.getElementById("morphClassA").style.display = isText ? "none" : "block";
+  document.getElementById("morphPromptA").style.display = isText ? "block" : "none";
+  document.getElementById("morphClassB").style.display = isText ? "none" : "block";
+  document.getElementById("morphPromptB").style.display = isText ? "block" : "none";
+}
+
+async function refreshStatus(forceReload) {
+  try {
+    const res = await fetch("/api/status" + (forceReload ? "?reload=1" : ""));
+    const data = await res.json();
+    const dot = document.getElementById("hdrDot");
+    const banner = document.getElementById("warnBanner");
+
+    const logRunning = data.training_log && data.training_log.status === "running";
+    const isTraining = data.training_process_active || logRunning;
+
+    if (data.model_loaded) {
+      const isT2i = !!data.meta.is_text_model;
+      dot.className = "dot " + (isTraining ? "busy" : "ready");
+      document.getElementById("hdrStatus").textContent = isTraining ? "TRAINING LIVE" : (isT2i ? "FREE-TEXT AI" : "CLASS AI");
+      document.getElementById("hdrEpoch").textContent = "EP " + data.meta.epoch;
+      document.getElementById("hdrParams").textContent = (data.meta.params / 1e6).toFixed(1) + "M";
+      document.getElementById("ctrlRes").textContent = `${data.meta.config.image_size}px ${isT2i ? "TEXT-AI" : "CLASS"}`;
+      applyModelModeUI(isT2i, data.meta.vocab_size || 0);
+      if (!isT2i) {
+        renderClassSelectors(data.meta.config.class_names || []);
+      }
+      banner.classList.remove("show");
+    } else {
+      dot.className = "dot busy";
+      document.getElementById("hdrStatus").textContent = "NO MODEL LOADED";
+      banner.textContent = data.last_load_error
+        ? ("Could not load checkpoint: " + data.last_load_error)
+        : "No checkpoint found yet. Start training in the Training Lab tab.";
+      banner.classList.add("show");
+    }
+    document.getElementById("hdrDevice").textContent = data.device;
+    document.getElementById("hdrSR").textContent = data.upscaler_loaded ? "AI-SR ON" : "AI-SR OFF";
+    document.getElementById("srBadge").textContent = data.upscaler_loaded ? "Neural AI Upscaler" : "Bicubic";
+
+    const ckptSel = document.getElementById("ckptSelect");
+    const hdrSel = document.getElementById("hdrCkptSelect");
+    const ckpts = data.checkpoints || [];
+    appState.availableCheckpoints = ckpts;
+    updateTrainTargetPreview();
+
+    const optHtml = ckpts.map(c => `<option value="${c}" ${c === data.checkpoint ? "selected" : ""}>${formatCheckpointLabel(c)}</option>`).join("");
+    if (ckpts.length && !appState.switchingCheckpoint) {
+      if (document.activeElement !== ckptSel && (ckptSel.options.length !== ckpts.length || ckptSel.value !== data.checkpoint)) {
+        ckptSel.innerHTML = optHtml;
+      }
+      if (document.activeElement !== hdrSel && (hdrSel.options.length !== ckpts.length || hdrSel.value !== data.checkpoint)) {
+        hdrSel.innerHTML = optHtml;
+      }
+    }
+
+    const log = data.training_log;
+    if (log) {
+      document.getElementById("stStatus").textContent = (log.status || "-").toUpperCase();
+      const pctSuffix = (log.status === "running" && log.epoch_pct > 0 && log.epoch_pct < 100) ? ` (${log.epoch_pct}%)` : "";
+      document.getElementById("stEpoch").textContent = `${log.epoch} / ${log.target_epochs}${pctSuffix}`;
+      document.getElementById("stLoss").textContent = log.last_loss != null ? Number(log.last_loss).toFixed(4) : "-";
+      document.getElementById("stBest").textContent = log.best_loss != null ? Number(log.best_loss).toFixed(4) : "-";
+      document.getElementById("stSpeed").textContent = log.images_per_sec ? `${Math.round(log.images_per_sec)}/s` : "-";
+      document.getElementById("stUpdated").textContent = log.updated_at || "-";
+      drawLossChart(log.history || []);
+    }
+
+    if (data.training_stdout && data.training_stdout.length) {
+      const box = document.getElementById("trainConsole");
+      box.textContent = data.training_stdout.join("\n");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    const prevLen = appState.sampleFiles.length;
+    appState.sampleFiles = data.sample_files || [];
+    if (appState.sampleFiles.length > 0) {
+      const sliderWrap = document.getElementById("sampleSliderWrap");
+      const slider = document.getElementById("sampleSlider");
+      sliderWrap.style.display = "block";
+      slider.max = String(appState.sampleFiles.length - 1);
+      if (prevLen !== appState.sampleFiles.length) {
+        slider.value = String(appState.sampleFiles.length - 1);
+        showSampleByIndex(appState.sampleFiles.length - 1);
+      }
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function switchCheckpoint() {
+  const sel = document.getElementById("ckptSelect");
+  if (!sel.value) return;
+  await switchCheckpointFromHeader(sel.value);
+}
+
+async function switchCheckpointFromHeader(ckptName) {
+  if (!ckptName || appState.switchingCheckpoint) return;
+  appState.switchingCheckpoint = true;
+  const hdrStatus = document.getElementById("hdrStatus");
+  const prevStatus = hdrStatus ? hdrStatus.textContent : "";
+  if (hdrStatus) hdrStatus.textContent = "LOADING...";
+  try {
+    const res = await fetch("/api/checkpoint", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ checkpoint: ckptName }),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      showToast(data.error || "Failed to load checkpoint.", true);
+      if (hdrStatus) hdrStatus.textContent = prevStatus;
+    } else {
+      showToast("Loaded " + ckptName, false);
+    }
+  } catch (err) {
+    showToast("Checkpoint switch error: " + err.message, true);
+    if (hdrStatus) hdrStatus.textContent = prevStatus;
+  } finally {
+    appState.switchingCheckpoint = false;
+    await refreshStatus(false);
+  }
+}
+
+function openModal(idx) {
+  const data = appState.lastBatchData;
+  if (!data || !data.images || !data.images[idx]) return;
+  const item = data.images[idx];
+  const dlUrl = item.export_url || item.data_url;
+  document.getElementById("modalTitle").textContent = `#${idx + 1} ${item.label} | ${data.resolution || 32}px | Seed ${data.seed}`;
+  const img = document.getElementById("modalImg");
+  img.src = item.data_url;
+  img.style.imageRendering = (data.resolution && data.resolution >= 64) ? "auto" : "pixelated";
+  document.getElementById("modalActions").innerHTML = `
+    <button class="btn btn-primary btn-sm" onclick="closeModal(); runVariations(${data.seed}, ${idx}, '${item.label.replace(/'/g, "")}')">Variations</button>
+    <button class="btn btn-sm" onclick="closeModal(); sendToInpaint(${idx})">Inpaint</button>
+    <button class="btn btn-sm" onclick="closeModal(); sendToRemix(${idx})">Remix</button>
+    <a class="btn btn-sm" style="text-decoration:none;" download="littlediff_${data.resolution || 32}px_${data.seed}_${idx+1}.png" href="${dlUrl}">Download PNG</a>
+  `;
+  document.getElementById("imgModal").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("imgModal").classList.remove("open");
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeModal();
+});
+
+function renderSynthResult(data, resampleMode) {
+  appState.lastGridUrl = data.grid_url;
+  appState.lastSeed = data.seed;
+  appState.lastBatchData = data;
+  document.getElementById("dlGridBtn").disabled = false;
+
+  const meta = `Seed ${data.seed} | ${data.resolved_label} | ${data.res_tag || ""} | Epoch ${data.epoch}` + (data.saved_path ? " | Saved" : "");
+  document.getElementById("outputMeta").textContent = meta;
+  document.getElementById("timingMeta").textContent = `${data.elapsed_ms} ms`;
+
+  const gallery = document.getElementById("gallery");
+  gallery.className = "gallery" + (data.images.length === 1 ? " single" : "");
+  gallery.innerHTML = "";
+  const isSmooth = resampleMode === "lanczos" || (data.resolution && data.resolution >= 64);
+
+  data.images.forEach((item, idx) => {
+    const card = document.createElement("div");
+    card.className = "frame-card" + (isSmooth ? " smooth" : "");
+    const dlUrl = item.export_url || item.data_url;
+    card.innerHTML = `
+      <div class="frame-img-wrap" onclick="openModal(${idx})" title="Click to enlarge">
+        <img src="${item.data_url}" alt="${item.label}" />
+      </div>
+      <div class="frame-foot mono">
+        <span title="${item.label}">#${idx + 1} ${item.label}</span>
+        <span>${data.resolution || 32}px</span>
+      </div>
+      <div class="card-actions">
+        <button class="mini-link" onclick="runVariations(${data.seed}, ${idx}, '${item.label.replace(/'/g, "")}')">Vary</button>
+        <button class="mini-link" onclick="sendToInpaint(${idx})">Inpaint</button>
+        <button class="mini-link" onclick="sendToRemix(${idx})">Remix</button>
+        <a class="mini-link" download="littlediff_${data.resolution || 32}px_${data.seed}_${idx+1}.png" href="${dlUrl}">PNG</a>
+      </div>
+    `;
+    card.dataset.nativeUrl = item.native_url;
+    gallery.appendChild(card);
+  });
+
+  const wrap = document.getElementById("filmstripWrap");
+  const strip = document.getElementById("filmstrip");
+  if (data.filmstrip && data.filmstrip.length > 0) {
+    wrap.style.display = "block";
+    document.getElementById("filmstripInfo").textContent = `Seed ${data.seed}`;
+    strip.innerHTML = data.filmstrip.map(f => `
+      <div class="strip-cell">
+        <img src="${f.data_url}" alt="t=${f.t}" />
+        <span class="mono">t=${Number(f.t).toFixed(2)}</span>
+      </div>
+    `).join("");
+  } else {
+    wrap.style.display = "none";
+  }
+}
+
+function pushHistory(data, resampleMode) {
+  appState.history.unshift({ data, resampleMode });
+  if (appState.history.length > 14) appState.history.pop();
+  const wrap = document.getElementById("historyWrap");
+  const strip = document.getElementById("historyStrip");
+  wrap.style.display = "block";
+  document.getElementById("historyCount").textContent = `${appState.history.length} saved`;
+  strip.innerHTML = "";
+  appState.history.forEach((entry) => {
+    const el = document.createElement("div");
+    el.className = "hist-thumb";
+    el.innerHTML = `<img src="${entry.data.images[0].data_url}" alt="" /><span class="mono">${entry.data.resolved_label}</span>`;
+    el.onclick = () => renderSynthResult(entry.data, entry.resampleMode);
+    strip.appendChild(el);
+  });
+}
+
+async function streamGenerateRequest(payload, galleryId, barPrefix, onDone) {
+  const gallery = document.getElementById(galleryId);
+  const bar = document.getElementById(barPrefix + "LiveBar");
+  const barText = document.getElementById(barPrefix + "LiveText");
+  const barT = document.getElementById(barPrefix + "LiveT");
+  const barFill = document.getElementById(barPrefix + "LiveFill");
+
+  bar.classList.add("active");
+  barFill.style.width = "0%";
+  barText.textContent = "STARTING FROM NOISE...";
+  barT.textContent = "t = 0.00";
+
+  let liveImgs = [];
+  let finalData = null;
+
+  try {
+    const res = await fetch("/api/generate_stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok || !res.body) {
+      throw new Error("Streaming endpoint returned HTTP " + res.status);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        const ev = JSON.parse(line);
+
+        if (ev.type === "error") {
+          throw new Error(ev.error || "Generation failed.");
+        } else if (ev.type === "start") {
+          gallery.className = "gallery" + (ev.count === 1 ? " single" : "");
+          gallery.innerHTML = "";
+          liveImgs = [];
+          for (let idx = 0; idx < ev.count; idx++) {
+            const card = document.createElement("div");
+            card.className = "frame-card live-active";
+            const lbl = (ev.labels && ev.labels[idx]) ? ev.labels[idx] : (ev.resolved_label || "");
+            card.innerHTML = `
+              <div class="frame-img-wrap"><img alt="Live step" /></div>
+              <div class="frame-foot mono">
+                <span>#${idx + 1} ${lbl}</span>
+                <span class="live-step-tag">t=0.00</span>
+              </div>
+            `;
+            gallery.appendChild(card);
+            liveImgs.push({
+              img: card.querySelector("img"),
+              tag: card.querySelector(".live-step-tag"),
+            });
+          }
+        } else if (ev.type === "step") {
+          const pct = Math.round((ev.step / Math.max(1, ev.steps)) * 100);
+          barFill.style.width = pct + "%";
+          barText.textContent = `DENOISING STEP ${ev.step} / ${ev.steps}`;
+          barT.textContent = `t = ${Number(ev.t).toFixed(2)}`;
+          if (ev.images) {
+            ev.images.forEach((src, idx) => {
+              if (liveImgs[idx]) {
+                liveImgs[idx].img.src = src;
+                liveImgs[idx].tag.textContent = `t=${Number(ev.t).toFixed(2)}`;
+              }
+            });
+          }
+          if (ev.step >= ev.steps) {
+            barText.textContent = "UPSCALING...";
+          }
+        } else if (ev.type === "done") {
+          finalData = ev;
+        }
+      }
+    }
+
+    if (finalData) {
+      barFill.style.width = "100%";
+      barText.textContent = `DONE (${finalData.elapsed_ms} ms)`;
+      onDone(finalData);
+    }
+  } finally {
+    setTimeout(() => bar.classList.remove("active"), 450);
+  }
+}
+
+async function runGenerate(saveToDisk, extraOverrides) {
+  const btn = document.getElementById("genBtn");
+  btn.disabled = true;
+  btn.textContent = "Creating...";
+  try {
+    const resampleMode = document.getElementById("resampleSelect").value;
+    const payload = Object.assign({
+      prompt: document.getElementById("promptInput").value,
+      neg_prompt: document.getElementById("negPromptInput").value,
+      class_name: appState.selectedClass,
+      blend_class: document.getElementById("blendSelect").value,
+      blend_alpha: Number(document.getElementById("blendAlpha").value),
+      neg_class: document.getElementById("negSelect").value,
+      neg_scale: Number(document.getElementById("negRange").value),
+      count: Number(document.getElementById("countSelect").value),
+      solver: document.getElementById("solverSelect").value,
+      steps: Number(document.getElementById("stepsRange").value),
+      cfg: Number(document.getElementById("cfgRange").value),
+      cfg_interval: document.getElementById("cfgIntervalCheck").checked,
+      time_shift: Number(document.getElementById("shiftRange").value),
+      seed: document.getElementById("seedInput").value,
+      resolution: Number(document.getElementById("resSelect").value),
+      live_mode: document.getElementById("liveModeSelect").value,
+      live_delay_ms: Number(document.getElementById("livePaceSelect").value),
+      scale: 6,
+      resample: resampleMode,
+      save_to_disk: saveToDisk,
+    }, extraOverrides || {});
+    await streamGenerateRequest(payload, "gallery", "synth", (data) => {
+      renderSynthResult(data, resampleMode);
+      pushHistory(data, resampleMode);
+      if (data.saved_path) showToast("Saved grid to outputs/generated", false);
+    });
+  } catch (err) {
+    showToast(err.message || "Generation failed.", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Generate";
+  }
+}
+
+function runVariations(baseSeed, idx, label) {
+  if (appState.isTextModel) {
+    runGenerate(false, {
+      count: 4,
+      seed: "",
+      variation_base_seed: baseSeed,
+      variation_index: idx,
+      variation_strength: 0.35,
+    });
+    return;
+  }
+  const targetClass = appState.classes.includes(label) ? label : appState.selectedClass;
+  runGenerate(false, {
+    prompt: "",
+    class_name: targetClass,
+    count: 4,
+    seed: "",
+    variation_base_seed: baseSeed,
+    variation_index: idx,
+    variation_strength: 0.35,
+  });
+}
+
+function sendToRemix(idx) {
+  const cards = document.querySelectorAll("#gallery .frame-card");
+  if (!cards[idx]) return;
+  const nativeUrl = cards[idx].dataset.nativeUrl;
+  appState.remixSourceB64 = nativeUrl;
+  document.getElementById("remixSourcePreview").src = nativeUrl;
+  document.getElementById("remixSourceWrap").style.display = "block";
+  switchTab("remix");
+}
+
+function sendToInpaint(idx) {
+  const cards = document.querySelectorAll("#gallery .frame-card");
+  if (!cards[idx]) return;
+  loadInpaintImage(cards[idx].dataset.nativeUrl);
+  switchTab("inpaint");
+}
+
+function loadInpaintImage(dataUrl) {
+  appState.inpaintSourceB64 = dataUrl;
+  const img = document.getElementById("inpaintBgImg");
+  img.src = dataUrl;
+  img.style.display = "block";
+  clearInpaintMask();
+}
+
+function handleInpaintFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => loadInpaintImage(reader.result);
+  reader.readAsDataURL(file);
+}
+
+function initInpaintCanvas() {
+  const canvas = document.getElementById("inpaintCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function drawAt(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * canvas.width;
+    const y = ((clientY - rect.top) / rect.height) * canvas.height;
+    const r = Number(document.getElementById("brushRange").value) / 2;
+    ctx.fillStyle = "rgba(240, 84, 35, 0.72)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  canvas.addEventListener("pointerdown", e => {
+    appState.painting = true;
+    canvas.setPointerCapture(e.pointerId);
+    drawAt(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (appState.painting) drawAt(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("pointerup", () => { appState.painting = false; });
+  canvas.addEventListener("pointercancel", () => { appState.painting = false; });
+}
+
+function clearInpaintMask() {
+  const canvas = document.getElementById("inpaintCanvas");
+  canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function fillCenterMask() {
+  const canvas = document.getElementById("inpaintCanvas");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "rgba(240, 84, 35, 0.72)";
+  ctx.fillRect(56, 56, 144, 144);
+}
+
+async function runInpaint() {
+  if (!appState.inpaintSourceB64) {
+    showToast("Load an image or send one from Create first.", true);
+    return;
+  }
+  const btn = document.getElementById("inpaintBtn");
+  btn.disabled = true;
+  btn.textContent = "Inpainting...";
+  try {
+    const maskUrl = document.getElementById("inpaintCanvas").toDataURL("image/png");
+    const payload = {
+      prompt: appState.isTextModel ? document.getElementById("inpaintPromptInput").value : "",
+      class_name: document.getElementById("inpaintClassSelect").value,
+      count: 4,
+      steps: Number(document.getElementById("inpStepsRange").value),
+      cfg: Number(document.getElementById("inpCfgRange").value),
+      cfg_interval: true,
+      solver: "heun",
+      resolution: Number(document.getElementById("resSelect").value),
+      live_mode: document.getElementById("liveModeSelect").value,
+      live_delay_ms: Number(document.getElementById("livePaceSelect").value),
+      scale: 6,
+      resample: "nearest",
+      init_image_b64: appState.inpaintSourceB64,
+      mask_image_b64: maskUrl,
+    };
+    await streamGenerateRequest(payload, "inpaintGallery", "inpaint", (data) => {
+      document.getElementById("inpaintMeta").textContent = `Filled as ${data.resolved_label} | ${data.res_tag || ""} | ${data.elapsed_ms} ms`;
+      const gal = document.getElementById("inpaintGallery");
+      gal.innerHTML = data.images.map((item, idx) => `
+        <div class="frame-card ${data.resolution >= 64 ? "smooth" : ""}">
+          <div class="frame-img-wrap"><img src="${item.data_url}" alt="${item.label}" /></div>
+          <div class="frame-foot mono">
+            <span>Edit #${idx + 1} (${data.resolution || 32}px)</span>
+            <a class="mini-link" style="padding:3px 8px;" download="inpaint_${data.resolution || 32}px_${data.seed}_${idx+1}.png" href="${item.export_url || item.data_url}">PNG</a>
+          </div>
+        </div>
+      `).join("");
+    });
+  } catch (err) {
+    showToast(err.message || "Inpainting failed.", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Inpaint Masked Area";
+  }
+}
+
+async function runMorph() {
+  const btn = document.getElementById("morphBtn");
+  btn.disabled = true;
+  btn.textContent = "Rendering Morph...";
+  try {
+    const payload = {
+      class_a: document.getElementById("morphClassA").value,
+      class_b: document.getElementById("morphClassB").value,
+      prompt_a: document.getElementById("morphPromptA").value,
+      prompt_b: document.getElementById("morphPromptB").value,
+      seed_a: document.getElementById("morphSeedA").value,
+      seed_b: document.getElementById("morphSeedB").value,
+      frames: Number(document.getElementById("morphFramesRange").value),
+      steps: Number(document.getElementById("morphStepsRange").value),
+      cfg: Number(document.getElementById("morphCfgRange").value),
+      solver: "heun",
+      resolution: Number(document.getElementById("resSelect").value),
+      scale: 6,
+      resample: "nearest",
+    };
+    const res = await fetch("/api/morph", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      showToast(data.error || "Morph failed.", true);
+      return;
+    }
+    appState.lastMorphGifUrl = data.gif_url;
+    document.getElementById("dlGifBtn").disabled = false;
+    document.getElementById("morphHero").style.display = "flex";
+    document.getElementById("morphGifImg").src = data.gif_url;
+    document.getElementById("morphMeta").textContent = `${data.class_a} -> ${data.class_b} | ${data.elapsed_ms} ms`;
+    document.getElementById("morphStrip").innerHTML = data.frames.map((u, idx) => `
+      <div class="strip-cell">
+        <img src="${u}" alt="frame ${idx+1}" />
+        <span class="mono">F${idx + 1}</span>
+      </div>
+    `).join("");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Create Morph GIF";
+  }
+}
+
+function downloadMorphGif() {
+  if (!appState.lastMorphGifUrl) return;
+  const a = document.createElement("a");
+  a.href = appState.lastMorphGifUrl;
+  a.download = "littlediff_morph.gif";
+  a.click();
+}
+
+function handleRemixFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    appState.remixSourceB64 = reader.result;
+    document.getElementById("remixSourcePreview").src = reader.result;
+    document.getElementById("remixSourceWrap").style.display = "block";
+  };
+  reader.readAsDataURL(file);
+}
+
+async function runRemix() {
+  if (!appState.remixSourceB64) {
+    showToast("Upload an image or send one from Create first.", true);
+    return;
+  }
+  const btn = document.getElementById("remixBtn");
+  btn.disabled = true;
+  btn.textContent = "Remixing...";
+  try {
+    const payload = {
+      prompt: appState.isTextModel ? document.getElementById("remixPromptInput").value : "",
+      class_name: document.getElementById("remixClassSelect").value,
+      count: 4,
+      steps: 32,
+      cfg: Number(document.getElementById("remixCfgRange").value),
+      cfg_interval: true,
+      solver: "heun",
+      resolution: Number(document.getElementById("resSelect").value),
+      live_mode: document.getElementById("liveModeSelect").value,
+      live_delay_ms: Number(document.getElementById("livePaceSelect").value),
+      scale: 6,
+      resample: "nearest",
+      init_image_b64: appState.remixSourceB64,
+      strength: Number(document.getElementById("strengthRange").value),
+    };
+    await streamGenerateRequest(payload, "remixGallery", "remix", (data) => {
+      document.getElementById("remixMeta").textContent = `${data.resolved_label} | Strength ${payload.strength.toFixed(2)} | ${data.elapsed_ms} ms`;
+      const gal = document.getElementById("remixGallery");
+      gal.innerHTML = data.images.map((item, idx) => `
+        <div class="frame-card ${data.resolution >= 64 ? "smooth" : ""}">
+          <div class="frame-img-wrap"><img src="${item.data_url}" alt="${item.label}" /></div>
+          <div class="frame-foot mono">
+            <span>Var ${idx + 1} (${data.resolution || 32}px)</span>
+            <a class="mini-link" style="padding:3px 8px;" download="remix_${data.resolution || 32}px_${data.seed}_${idx+1}.png" href="${item.export_url || item.data_url}">PNG</a>
+          </div>
+        </div>
+      `).join("");
+    });
+  } catch (err) {
+    showToast(err.message || "Remix failed.", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Remix Image (4 Variations)";
+  }
+}
+
+function downloadLastGrid() {
+  if (!appState.lastGridUrl) return;
+  const a = document.createElement("a");
+  a.href = appState.lastGridUrl;
+  a.download = `littlediff_grid_${appState.lastSeed || "out"}.png`;
+  a.click();
+}
+
+async function startMoreTraining() {
+  const maxMinutes = Number(document.getElementById("maxMinutesInput").value) || 0;
+  const addEpochs = Number(document.getElementById("addEpochsInput").value) || 10;
+  const customDir = document.getElementById("customDirInput").value || "";
+  const preset = document.getElementById("trainPresetSelect").value || "text2img_32";
+  const model_size = document.getElementById("modelSizeSelect").value || "medium";
+  const res = await fetch("/api/train/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ max_minutes: maxMinutes, add_epochs: addEpochs, custom_dir: customDir, preset, model_size }),
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    showToast(data.error || "Could not start training.", true);
+  } else {
+    showToast(data.message || "Training started!", false);
+  }
+  refreshStatus(false);
+}
+
+async function stopTraining() {
+  const res = await fetch("/api/train/stop", { method: "POST" });
+  const data = await res.json();
+  if (!data.ok) {
+    showToast(data.error || "No active training process.", true);
+  } else {
+    showToast("Stop signal sent. Saving checkpoint cleanly...", false);
+  }
+  refreshStatus(false);
+}
+
+initInpaintCanvas();
+syncResSeg();
+syncDurSeg();
+updateTrainTargetPreview();
+refreshStatus(true);
+setInterval(() => refreshStatus(false), 3000);
+</script>
+</body>
+</html>
