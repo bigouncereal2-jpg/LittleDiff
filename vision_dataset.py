@@ -293,13 +293,13 @@ def load_fine_vision_corpus(
     tiny_imgs, tiny_lbls, tiny_names = load_tiny_imagenet_fine200(data_dir=data_dir, image_size=image_size)
     c100_imgs, c100_lbls, c100_names = load_cifar100_fine100(data_dir=data_dir, image_size=image_size)
     food_imgs, food_lbls, food_names = load_food101_fast(data_dir=data_dir, image_size=image_size)
-    c10_imgs, c10_lbls = load_cifar10_fast_tensors(data_dir=data_dir, image_size=image_size)
+    c10_imgs, c10_lbls, _ = load_cifar10_fast_tensors(data_dir=data_dir, image_size=image_size)
     c10_names = [_clean_label_name(c) for c in CIFAR10_CLASSES]
 
     pets_imgs, pets_lbls, pets_names = load_border_terrier_calico_fast_tensors(data_dir=data_dir, image_size=image_size)
     pets_names = [_clean_label_name(c) for c in pets_names]
 
-    draw_imgs_all, draw_lbls_all = load_drawings_fast_tensors(data_dir=data_dir, image_size=image_size)
+    draw_imgs_all, draw_lbls_all, _ = load_drawings_fast_tensors(data_dir=data_dir, image_size=image_size)
     draw_names = [f"sketch: {c}" for c in DRAWING_CLASSES]
     keep_draw_idx = []
     for cid in range(len(draw_names)):
