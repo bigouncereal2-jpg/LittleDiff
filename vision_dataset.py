@@ -9,13 +9,13 @@ import torch
 
 from dataset import (
     CIFAR10_CLASSES,
-    QUICKDRAW_CLASSES,
+    DRAWING_CLASSES,
     _decode_pil_square,
     _download_file,
     _resize_u8_tensor,
+    load_border_terrier_calico_fast_tensors,
     load_cifar10_fast_tensors,
     load_drawings_fast_tensors,
-    load_pets_special_fast_tensors,
 )
 from text_dataset import detect_color_and_bg_tags, load_flickr30k_fast
 
@@ -296,11 +296,11 @@ def load_fine_vision_corpus(
     c10_imgs, c10_lbls = load_cifar10_fast_tensors(data_dir=data_dir, image_size=image_size)
     c10_names = [_clean_label_name(c) for c in CIFAR10_CLASSES]
 
-    pets_imgs, pets_lbls, pets_names = load_pets_special_fast_tensors(data_dir=data_dir, image_size=image_size)
+    pets_imgs, pets_lbls, pets_names = load_border_terrier_calico_fast_tensors(data_dir=data_dir, image_size=image_size)
     pets_names = [_clean_label_name(c) for c in pets_names]
 
     draw_imgs_all, draw_lbls_all = load_drawings_fast_tensors(data_dir=data_dir, image_size=image_size)
-    draw_names = [f"sketch: {c}" for c in QUICKDRAW_CLASSES]
+    draw_names = [f"sketch: {c}" for c in DRAWING_CLASSES]
     keep_draw_idx = []
     for cid in range(len(draw_names)):
         matches = (draw_lbls_all == cid).nonzero(as_tuple=False).squeeze(1)
