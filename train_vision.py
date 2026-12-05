@@ -379,7 +379,7 @@ def train_vision(args: argparse.Namespace) -> None:
                 with torch.no_grad():
                     for mp, bp in zip(master_params, bf16_params):
                         bp.copy_(mp)
-                ema.update(model)
+                ema.update(model, global_step)
             else:
                 with torch.amp.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp_fp16):
                     out = model(x, cap_ids, cap_mask)
@@ -389,7 +389,7 @@ def train_vision(args: argparse.Namespace) -> None:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 scaler.step(optimizer)
                 scaler.update()
-                ema.update(model)
+                ema.update(model, global_step)
 
             tot_loss_acc.add_(total_loss.detach())
             cap_loss_acc.add_(cap_l)
