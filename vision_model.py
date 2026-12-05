@@ -384,7 +384,12 @@ class LittleVisionNet(nn.Module):
     ) -> dict:
         self.eval()
         orig_w, orig_h = pil_img.size
-        rgb = pil_img.convert("RGB")
+        if pil_img.mode in ("RGBA", "LA") or (pil_img.mode == "P" and "transparency" in pil_img.info):
+            rgba = pil_img.convert("RGBA")
+            bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+            rgb = Image.alpha_composite(bg, rgba).convert("RGB")
+        else:
+            rgb = pil_img.convert("RGB")
         resized = rgb.resize((self.config.image_size, self.config.image_size), resample=Image.Resampling.BICUBIC)
         arr = np.asarray(resized, dtype=np.float32) / 127.5 - 1.0
         tensor = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).to(device)

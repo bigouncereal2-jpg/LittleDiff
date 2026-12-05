@@ -11,10 +11,9 @@ from typing import List, Optional, Tuple
 import torch
 import torch.nn.functional as F
 
-from dataset import load_mega_mix_fast_tensors
 from model import EMA
-from text_dataset import build_enriched_captions_for_megamix, load_flickr30k_fast
 from text_model import SimpleTextTokenizer
+from vision_dataset import load_fine_vision_corpus
 from vision_model import LittleVisionNet, VisionConfig, make_vision_config
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -142,7 +141,7 @@ def train_vision(args: argparse.Namespace) -> None:
     use_bf16_pure = device.type == "cuda" and torch.cuda.is_bf16_supported()
     use_amp_fp16 = device.type == "cuda" and not use_bf16_pure
 
-    all_imgs, all_caps, all_cls, all_style, class_names = load_vision_corpus(
+    all_imgs, all_caps, all_cls, all_style, class_names = load_fine_vision_corpus(
         data_dir=args.data_dir,
         image_size=args.image_size,
         flickr_shards=args.flickr_shards,
