@@ -15,6 +15,7 @@ No pretrained image weights or external text encoders are used anywhere: every l
 ## Key Features
 
 - **True Free-Text Prompt AI (`text_model.py`, `train_text2img.py`)**: From-scratch tokenizer (`6,144` vocab), 4-layer Transformer Text Encoder, Spatial Cross-Attention U-Net, and auxiliary Contrastive CLIP alignment loss trained on Flickr30k human captions + caption-enriched MegaMix (`307,894` slots / `1,010,960` captions).
+- **From-Scratch Vision Reader & Describer AI (`vision_model.py`, `train_vision.py`)**: 22.6M-parameter Conv-ViT Vision-Language model (`LittleVisionNet`) that reads any uploaded or generated image, identifies what it is (Top-5 63-class recognition + Photograph vs. Drawing detection), supports custom Zero-Shot concept matching (Mini-CLIP), analyzes dominant colors/lighting, and generates full English descriptions via Beam Search.
 - **Multi-Size Class-Conditional Flow U-Net (`model.py`, `train.py`)**: `base` (9.6M), `medium` (22.3M), `large` (39.6M), `xl` (68.0M), and `ultra` (115.5M) parameter configs across CIFAR-10, CIFAR-100, Tiny-ImageNet, QuickDraw Sketches, STL-10, Anime, WikiArt, and custom datasets.
 - **From-Scratch Neural Super-Resolution (`upscaler.py`)**: `SuperResNet2x` RCAB + PixelShuffle upscaler supporting `16x16` up to `256x256` output resolutions.
 - **Dark-Mode Local Web Studio (`studio.py`, `studio_ui.html`)**:

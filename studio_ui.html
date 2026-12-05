@@ -998,6 +998,90 @@
     border-color: #6B2D35;
     color: #FECACA;
   }
+
+  .vision-quote {
+    background: #171C27;
+    border: 1px solid #2D3548;
+    border-left: 3px solid #F05423;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .vision-quote-text {
+    font-size: 18px;
+    font-weight: 700;
+    color: #F8FAFC;
+    line-height: 1.4;
+  }
+  .vision-alt-text {
+    font-size: 13px;
+    color: #9BA4B5;
+    margin-top: 8px;
+  }
+  .vision-section {
+    background: #0E1118;
+    border: 1px solid #222836;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .vision-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8C96AA;
+    margin: 0 0 10px 0;
+  }
+  .pred-row {
+    margin-bottom: 9px;
+  }
+  .pred-row:last-child { margin-bottom: 0; }
+  .pred-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+    color: #E2E7F0;
+    text-transform: capitalize;
+  }
+  .pred-bar-bg {
+    width: 100%;
+    height: 7px;
+    background: #1B202D;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .pred-bar-fill {
+    height: 100%;
+    background: #F05423;
+    border-radius: 999px;
+  }
+  .pred-bar-fill.alt {
+    background: #3B82F6;
+  }
+  .swatch-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .swatch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #171B24;
+    border: 1px solid #2A3140;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    color: #DCE2EE;
+  }
+  .swatch-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
 </style>
 </head>
 <body>
@@ -1024,6 +1108,7 @@
 
 <nav class="tabs">
   <button class="tab-btn active" data-tab="synth" onclick="switchTab('synth')">Create</button>
+  <button class="tab-btn" data-tab="vision" onclick="switchTab('vision')">Read Image (Vision AI)</button>
   <button class="tab-btn" data-tab="inpaint" onclick="switchTab('inpaint')">Inpaint Brush</button>
   <button class="tab-btn" data-tab="morph" onclick="switchTab('morph')">Morph GIF</button>
   <button class="tab-btn" data-tab="remix" onclick="switchTab('remix')">Remix Image</button>
@@ -1442,6 +1527,52 @@
     </div>
   </section>
 
+  <section id="view-vision" class="view">
+    <div id="visionNotTrainedBanner" class="banner" style="display:none;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <span><strong>Vision Reader AI is not trained yet.</strong> Train it from scratch (~8 to 10 min on your RTX 4060) so it can read, identify, and describe any image.</span>
+        <button class="btn btn-primary btn-sm" onclick="quickStartVisionTrain()">Train Vision AI (10 min)</button>
+      </div>
+    </div>
+    <div class="studio-grid">
+      <div class="panel">
+        <h2 class="panel-title"><span>Image Reader AI</span><span class="mono" id="visionStatusTag">CHECKING...</span></h2>
+        <div class="drop-zone" onclick="document.getElementById('visionFile').click()">
+          <strong>Upload Any Image to Read</strong>
+          <div style="font-size:12px; color:#8E98AB; margin-top:4px;">Drop or pick PNG/JPG/WebP, or click "Read" on any generated image.</div>
+          <input id="visionFile" type="file" accept="image/*" style="display:none;" onchange="handleVisionFile(this.files[0])" />
+        </div>
+        <div id="visionPreviewWrap" class="preview-box" style="display:none;">
+          <img id="visionPreviewImg" alt="Image to inspect" style="image-rendering:auto; max-width:240px;" />
+          <div class="mono" id="visionImgDims" style="font-size:11px; color:#8E98AB; margin-top:6px;">Ready</div>
+        </div>
+
+        <div class="field">
+          <label><span>Custom Check (Optional Zero-Shot)</span></label>
+          <input id="visionCustomLabels" type="text" placeholder="e.g. border terrier, calico cat, red car, airplane, person, sketch" />
+        </div>
+
+        <button id="visionBtn" class="btn btn-primary btn-block" onclick="runVisionDescribe()">Read &amp; Describe Image</button>
+      </div>
+
+      <div class="lightbox">
+        <div class="lightbox-bar">
+          <div>
+            <div class="lightbox-title">AI Image Analysis</div>
+            <div class="lightbox-meta mono" id="visionMeta">Upload any photo, drawing, or generated image to identify what it is and describe it.</div>
+          </div>
+        </div>
+
+        <div id="visionResultArea">
+          <div class="empty-state">
+            <strong>Waiting for an image</strong>
+            Upload any photo or sketch on the left, then click Read &amp; Describe Image.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="view-train" class="view">
     <div class="stats-strip mono">
       <div class="stat-cell"><div class="stat-k">Status</div><div class="stat-v" id="stStatus">-</div></div>
@@ -1461,6 +1592,7 @@
             <select id="trainPresetSelect" onchange="updateTrainTargetPreview()">
               <option value="text2img_32" selected>Free-Text Prompt AI 32px (All-In-One Sentences)</option>
               <option value="text2img_64">Free-Text Prompt AI 64px (High-Res Sentences)</option>
+              <option value="vision_64">Vision AI: Image Reader &amp; Describer 64px (Read + Identify)</option>
               <option value="mega_mix_32">Mega Mix 32px (63-Class World + Drawings + Pets)</option>
               <option value="mega_mix_64">Mega Mix 64px (High-Res Class Model)</option>
               <option value="tiny_imagenet_64">General Knowledge 64px (Tiny-ImageNet)</option>
@@ -1607,6 +1739,9 @@ let appState = {
   lastMorphGifUrl: null,
   remixSourceB64: null,
   inpaintSourceB64: null,
+  visionSourceB64: null,
+  visionLoaded: false,
+  visionCheckpoint: "",
   sampleFiles: [],
   history: [],
   painting: false,
@@ -1733,6 +1868,10 @@ function computeTargetCheckpointName() {
   const customDir = (document.getElementById("customDirInput").value || "").trim();
   const preset = document.getElementById("trainPresetSelect").value || "text2img_32";
   const size = (document.getElementById("modelSizeSelect").value || "medium").toLowerCase();
+  if (!customDir && preset.startsWith("vision_")) {
+    const vSize = ["base", "medium", "large"].includes(size) ? size : "medium";
+    return vSize === "medium" ? "vision_describer_64px.pt" : `vision_describer_${vSize}_64px.pt`;
+  }
   if (!customDir && preset.startsWith("text2img_")) {
     const t2iSize = ["base", "medium", "large"].includes(size) ? size : "large";
     const sz = preset.includes("64") ? 64 : 32;
@@ -1762,7 +1901,7 @@ function computeTargetCheckpointName() {
 
 function updateTrainTargetPreview() {
   const fname = computeTargetCheckpointName();
-  const exists = appState.availableCheckpoints.includes(fname);
+  const exists = appState.availableCheckpoints.includes(fname) || (appState.visionLoaded && appState.visionCheckpoint === fname);
   document.getElementById("trainTargetText").textContent = "Target file: " + fname;
   const badge = document.getElementById("trainTargetBadge");
   if (exists) {
@@ -1943,6 +2082,20 @@ async function refreshStatus(forceReload) {
     document.getElementById("hdrSR").textContent = data.upscaler_loaded ? "AI-SR ON" : "AI-SR OFF";
     document.getElementById("srBadge").textContent = data.upscaler_loaded ? "Neural AI Upscaler" : "Bicubic";
 
+    appState.visionLoaded = !!data.vision_loaded;
+    appState.visionCheckpoint = (data.vision_meta && data.vision_meta.checkpoint) ? data.vision_meta.checkpoint : "";
+    const vTag = document.getElementById("visionStatusTag");
+    const vBanner = document.getElementById("visionNotTrainedBanner");
+    if (vTag) {
+      if (data.vision_loaded && data.vision_meta) {
+        vTag.textContent = `READY | EP ${data.vision_meta.epoch} (${(data.vision_meta.params / 1e6).toFixed(1)}M)`;
+        if (vBanner) vBanner.style.display = "none";
+      } else {
+        vTag.textContent = "NOT TRAINED YET";
+        if (vBanner) vBanner.style.display = "block";
+      }
+    }
+
     const ckptSel = document.getElementById("ckptSelect");
     const hdrSel = document.getElementById("hdrCkptSelect");
     const ckpts = data.checkpoints || [];
@@ -2039,6 +2192,7 @@ function openModal(idx) {
   img.style.imageRendering = (data.resolution && data.resolution >= 64) ? "auto" : "pixelated";
   document.getElementById("modalActions").innerHTML = `
     <button class="btn btn-primary btn-sm" onclick="closeModal(); runVariations(${data.seed}, ${idx}, '${item.label.replace(/'/g, "")}')">Variations</button>
+    <button class="btn btn-sm" onclick="closeModal(); sendToVision(${idx})">Read AI</button>
     <button class="btn btn-sm" onclick="closeModal(); sendToInpaint(${idx})">Inpaint</button>
     <button class="btn btn-sm" onclick="closeModal(); sendToRemix(${idx})">Remix</button>
     <a class="btn btn-sm" style="text-decoration:none;" download="littlediff_${data.resolution || 32}px_${data.seed}_${idx+1}.png" href="${dlUrl}">Download PNG</a>
@@ -2327,6 +2481,149 @@ function sendToInpaint(idx) {
   if (!cards[idx]) return;
   loadInpaintImage(cards[idx].dataset.nativeUrl);
   switchTab("inpaint");
+}
+
+function sendToVision(idx) {
+  const data = appState.lastBatchData;
+  if (!data || !data.images || !data.images[idx]) return;
+  const srcUrl = data.images[idx].export_url || data.images[idx].data_url;
+  appState.visionSourceB64 = srcUrl;
+  document.getElementById("visionPreviewImg").src = srcUrl;
+  document.getElementById("visionPreviewWrap").style.display = "block";
+  document.getElementById("visionImgDims").textContent = "Loaded from Create gallery";
+  switchTab("vision");
+  if (appState.visionLoaded) runVisionDescribe();
+}
+
+function handleVisionFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    appState.visionSourceB64 = reader.result;
+    document.getElementById("visionPreviewImg").src = reader.result;
+    document.getElementById("visionPreviewWrap").style.display = "block";
+    document.getElementById("visionImgDims").textContent = file.name;
+    if (appState.visionLoaded) runVisionDescribe();
+  };
+  reader.readAsDataURL(file);
+}
+
+function useVisionCaptionAsPrompt(text) {
+  document.getElementById("promptInput").value = text;
+  switchTab("synth");
+  showToast("Copied AI description into Create prompt!", false);
+}
+
+async function quickStartVisionTrain() {
+  document.getElementById("trainPresetSelect").value = "vision_64";
+  document.getElementById("modelSizeSelect").value = "medium";
+  setTrainMinutes(10);
+  updateTrainTargetPreview();
+  switchTab("train");
+  await startMoreTraining();
+}
+
+async function runVisionDescribe() {
+  if (!appState.visionSourceB64) {
+    showToast("Upload an image or send one from Create first.", true);
+    return;
+  }
+  const btn = document.getElementById("visionBtn");
+  btn.disabled = true;
+  btn.textContent = "Reading image...";
+  try {
+    const res = await fetch("/api/vision/describe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        image_b64: appState.visionSourceB64,
+        custom_labels: document.getElementById("visionCustomLabels").value || "",
+        beam_size: 4,
+      }),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      showToast(data.error || "Could not read image.", true);
+      return;
+    }
+    const vis = data.visuals || {};
+    const style = data.style || {};
+    document.getElementById("visionMeta").textContent =
+      `Top match: ${data.top_guess} (${data.top_confidence}%) | ${style.label || ""} | ${vis.width || "?"}x${vis.height || "?"} | ${data.elapsed_ms} ms`;
+
+    const safeCap = (data.caption || "").replace(/'/g, "\\'");
+    const predHtml = (data.predictions || []).map(p => `
+      <div class="pred-row">
+        <div class="pred-head"><span>${p.label}</span><span class="mono">${p.confidence}%</span></div>
+        <div class="pred-bar-bg"><div class="pred-bar-fill" style="width:${Math.max(2, Math.min(100, p.confidence))}%"></div></div>
+      </div>
+    `).join("");
+
+    const customHtml = (data.custom_matches && data.custom_matches.length) ? `
+      <div class="vision-section">
+        <h3 class="vision-section-title">Custom Zero-Shot Check</h3>
+        ${data.custom_matches.map(m => `
+          <div class="pred-row">
+            <div class="pred-head"><span>${m.label}</span><span class="mono">${m.match_pct}% (sim ${m.cosine})</span></div>
+            <div class="pred-bar-bg"><div class="pred-bar-fill alt" style="width:${Math.max(2, Math.min(100, m.match_pct))}%"></div></div>
+          </div>
+        `).join("")}
+      </div>
+    ` : "";
+
+    const palHtml = (vis.palette || []).map(c => `
+      <span class="swatch-pill mono">
+        <span class="swatch-dot" style="background:${c.hex};"></span>
+        <span>${c.name} ${c.hex} (${Math.round(c.pct)}%)</span>
+      </span>
+    `).join("");
+
+    document.getElementById("visionResultArea").innerHTML = `
+      <div class="vision-quote">
+        <div class="mono" style="font-size:11px; color:#F05423; margin-bottom:6px; letter-spacing:0.06em;">AI DESCRIPTION</div>
+        <div class="vision-quote-text">"${data.caption}"</div>
+        ${data.alt_caption && data.alt_caption !== data.caption ? `<div class="vision-alt-text">Alt phrasing: "${data.alt_caption}"</div>` : ""}
+        <div style="margin-top:12px;">
+          <button class="btn btn-sm" onclick="useVisionCaptionAsPrompt('${safeCap}')">Copy Description to Create Tab</button>
+        </div>
+      </div>
+
+      <div class="row-2" style="margin-bottom:14px;">
+        <div class="vision-section" style="margin:0;">
+          <h3 class="vision-section-title">What It Is (Top 5)</h3>
+          ${predHtml}
+        </div>
+        <div class="vision-section" style="margin:0;">
+          <h3 class="vision-section-title">Style &amp; Lighting</h3>
+          <div class="pred-row">
+            <div class="pred-head"><span>Photograph</span><span class="mono">${style.photo_pct || 0}%</span></div>
+            <div class="pred-bar-bg"><div class="pred-bar-fill" style="width:${style.photo_pct || 0}%"></div></div>
+          </div>
+          <div class="pred-row" style="margin-bottom:14px;">
+            <div class="pred-head"><span>Drawing / Sketch</span><span class="mono">${style.sketch_pct || 0}%</span></div>
+            <div class="pred-bar-bg"><div class="pred-bar-fill alt" style="width:${style.sketch_pct || 0}%"></div></div>
+          </div>
+          <div class="mono" style="font-size:12px; color:#A6AEBE;">
+            Lighting: <strong style="color:#F3F5F8;">${vis.brightness || "-"}</strong> |
+            Color: <strong style="color:#F3F5F8;">${vis.colorfulness || "-"}</strong> |
+            Size: <strong style="color:#F3F5F8;">${vis.width || "?"}x${vis.height || "?"}</strong>
+          </div>
+        </div>
+      </div>
+
+      ${customHtml}
+
+      <div class="vision-section" style="margin-bottom:0;">
+        <h3 class="vision-section-title">Dominant Color Palette</h3>
+        <div class="swatch-row">${palHtml}</div>
+      </div>
+    `;
+  } catch (err) {
+    showToast(err.message || "Vision AI request failed.", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Read & Describe Image";
+  }
 }
 
 function loadInpaintImage(dataUrl) {

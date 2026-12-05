@@ -25,9 +25,11 @@ from generate import resolve_class_id
 from model import FlowUNet, ModelConfig, RectifiedFlow, load_checkpoint
 from text_model import SimpleTextTokenizer, TextFlowUNet, TextModelConfig, TextRectifiedFlow, load_text_checkpoint
 from upscaler import DEFAULT_UPSCALER_PATH, SuperResNet2x, apply_target_resolution, load_upscaler
+from vision_model import LittleVisionNet, load_vision_checkpoint
 
 ROOT_DIR = Path(__file__).resolve().parent
 CHECKPOINT_DIR = ROOT_DIR / "checkpoints"
+DEFAULT_VISION_PATH = CHECKPOINT_DIR / "vision_describer_64px.pt"
 SAMPLES_DIR = ROOT_DIR / "outputs" / "samples"
 GENERATED_DIR = ROOT_DIR / "outputs" / "generated"
 LOG_PATH = ROOT_DIR / "outputs" / "training_log.json"
@@ -160,16 +162,22 @@ class StudioEngine:
         self.last_load_error: Optional[str] = None
         self.upscaler: Optional[SuperResNet2x] = None
         self.upscaler_mtime: float = 0.0
+        self.vision_model: Optional[LittleVisionNet] = None
+        self.vision_tokenizer: Optional[SimpleTextTokenizer] = None
+        self.vision_meta: dict = {}
+        self.vision_mtime: float = 0.0
+        self.vision_device: torch.device = self.device
         self.train_proc: Optional[subprocess.Popen] = None
         self.train_lines: List[str] = []
         self.reload_if_needed(force=True)
+        self.reload_vision_if_needed()
 
     def list_checkpoints(self) -> List[str]:
         if not CHECKPOINT_DIR.exists():
             return []
         files = [
             p for p in CHECKPOINT_DIR.glob("*.pt")
-            if not p.name.startswith("upscaler")
+            if not p.name.startswith("upscaler") and not p.name.startswith("vision_")
         ]
         files.sort(key=lambda p: (p.name != "latest.pt", p.name))
         return [p.name for p in files]
@@ -210,6 +218,83 @@ class StudioEngine:
                 self.upscaler_mtime = mtime
             except Exception:
                 pass
+
+    def _find_vision_checkpoint(self) -> Optional[Path]:
+        if DEFAULT_VISION_PATH.exists():
+            return DEFAULT_VISION_PATH
+        if CHECKPOINT_DIR.exists():
+            cands = sorted(CHECKPOINT_DIR.glob("vision_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
+            if cands:
+                return cands[0]
+        return None
+
+    def reload_vision_if_needed(self) -> None:
+        vpath = self._find_vision_checkpoint()
+        if vpath is None:
+            return
+        try:
+            mtime = vpath.stat().st_mtime
+        except OSError:
+            return
+        if self.vision_model is not None and mtime <= self.vision_mtime:
+            return
+        try:
+            dev = self.preferred_device
+            try:
+                vmodel, vtok, vckpt = load_vision_checkpoint(str(vpath), device=dev)
+                self.vision_device = dev
+            except RuntimeError:
+                vmodel, vtok, vckpt = load_vision_checkpoint(str(vpath), device=torch.device("cpu"))
+                self.vision_device = torch.device("cpu")
+            self.vision_model = vmodel
+            self.vision_tokenizer = vtok
+            self.vision_meta = {
+                "checkpoint": vpath.name,
+                "epoch": int(vckpt.get("epoch", 0)),
+                "params": vmodel.count_parameters(),
+                "num_classes": vmodel.config.num_classes,
+                "vocab_size": vtok.vocab_size,
+                "image_size": vmodel.config.image_size,
+            }
+            self.vision_mtime = mtime
+        except Exception:
+            pass
+
+    def describe_image(self, req: dict) -> dict:
+        self.reload_vision_if_needed()
+        if self.vision_model is None or self.vision_tokenizer is None:
+            return {
+                "ok": False,
+                "error": "Vision Reader AI is not trained yet. Click 'Train Vision AI' below or run train_vision.bat first.",
+            }
+        img_b64 = str(req.get("image_b64", "")).strip()
+        if not img_b64:
+            return {"ok": False, "error": "Please upload or select an image first."}
+        if "," in img_b64:
+            img_b64 = img_b64.split(",", 1)[1]
+        raw_bytes = base64.b64decode(img_b64)
+        pil_img = Image.open(io.BytesIO(raw_bytes))
+
+        custom_raw = str(req.get("custom_labels", "")).strip()
+        custom_labels = [c.strip() for c in custom_raw.split(",") if c.strip()] if custom_raw else None
+        beam_size = max(1, min(6, int(req.get("beam_size", 4))))
+
+        with self.lock:
+            t0 = time.time()
+            result = self.vision_model.inspect_image(
+                pil_img=pil_img,
+                tokenizer=self.vision_tokenizer,
+                device=self.vision_device,
+                custom_labels=custom_labels,
+                beam_size=beam_size,
+            )
+            elapsed_ms = round((time.time() - t0) * 1000.0, 1)
+        return {
+            "ok": True,
+            "elapsed_ms": elapsed_ms,
+            "vision_meta": self.vision_meta,
+            **result,
+        }
 
     @staticmethod
     def _load_ckpt_cpu_with_retry(path: Path, retries: int = 8, delay_s: float = 0.25) -> dict:
@@ -312,6 +397,7 @@ class StudioEngine:
 
     def get_status(self) -> dict:
         self.reload_if_needed(force=False)
+        self.reload_vision_if_needed()
         log_data = None
         if LOG_PATH.exists():
             try:
@@ -329,6 +415,8 @@ class StudioEngine:
         return {
             "model_loaded": self.model is not None,
             "upscaler_loaded": self.upscaler is not None,
+            "vision_loaded": self.vision_model is not None,
+            "vision_meta": self.vision_meta,
             "checkpoint": self.checkpoint_path.name,
             "checkpoints": self.list_checkpoints(),
             "device": self.device_name,
@@ -360,6 +448,45 @@ class StudioEngine:
         size_bs_map = {"base": 128, "medium": 128, "large": 128, "xl": 96, "ultra": 64}
         size_accum_map = {"base": 1, "medium": 1, "large": 1, "xl": 1, "ultra": 2}
         size_lr_map = {"base": 3e-4, "medium": 2.5e-4, "large": 2e-4, "xl": 1.8e-4, "ultra": 1.5e-4}
+
+        if not custom_dir.strip() and preset.startswith("vision_"):
+            vis_size = size if size in ("base", "medium", "large") else "medium"
+            save_name = "vision_describer_64px.pt" if vis_size == "medium" else f"vision_describer_{vis_size}_64px.pt"
+            cmd = [
+                sys.executable,
+                str(ROOT_DIR / "train_vision.py"),
+                "--image_size", "64",
+                "--model_size", vis_size,
+                "--save_name", save_name,
+                "--batch_size", "128" if vis_size != "large" else "96",
+                "--resume", "latest",
+            ]
+            if max_minutes > 0:
+                cmd.extend(["--max_minutes", str(float(max_minutes))])
+            else:
+                cmd.extend(["--add_epochs", str(max(1, int(add_epochs)))])
+            self.train_lines = [f"$ {' '.join(cmd)}"]
+            self.train_proc = subprocess.Popen(
+                cmd,
+                cwd=str(ROOT_DIR),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+            )
+
+            def vision_reader(proc: subprocess.Popen) -> None:
+                assert proc.stdout is not None
+                for line in proc.stdout:
+                    self.train_lines.append(line.rstrip())
+                    if len(self.train_lines) > 250:
+                        self.train_lines = self.train_lines[-250:]
+                proc.wait()
+                self.train_lines.append(f"[Process exited with code {proc.returncode}]")
+                self.reload_vision_if_needed()
+
+            threading.Thread(target=vision_reader, args=(self.train_proc,), daemon=True).start()
+            return {"ok": True, "message": "Vision Image Reader AI training started."}
 
         if not custom_dir.strip() and preset.startswith("text2img_"):
             t2i_size = size if size in ("base", "medium", "large") else "large"
@@ -1096,6 +1223,13 @@ def make_handler(engine: StudioEngine):
                     self.send_json({"ok": False, "error": str(exc)}, status=500)
                 return
 
+            if parsed.path == "/api/vision/describe":
+                try:
+                    self.send_json(engine.describe_image(body))
+                except Exception as exc:
+                    self.send_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
             if parsed.path == "/api/checkpoint":
                 self.send_json(engine.switch_checkpoint(str(body.get("checkpoint", ""))))
                 return
@@ -1135,7 +1269,10 @@ class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
 
 def pick_default_checkpoint() -> Path:
     if CHECKPOINT_DIR.exists():
-        candidates = [p for p in CHECKPOINT_DIR.glob("*.pt") if not p.name.startswith("upscaler")]
+        candidates = [
+            p for p in CHECKPOINT_DIR.glob("*.pt")
+            if not p.name.startswith("upscaler") and not p.name.startswith("vision_")
+        ]
         if candidates:
             candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
             return candidates[0]
